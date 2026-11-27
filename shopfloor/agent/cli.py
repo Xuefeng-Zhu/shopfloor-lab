@@ -15,6 +15,7 @@ from ..rehearsal_config import parse_config
 from ..rehearse import directional_bounds
 from . import tools
 from .admin import Admin, target
+from .approvers import FileApprover, StdinApprover
 from .ledger import Data, Plan, canonical
 from .llm import TEMPLATE, provider
 
@@ -146,8 +147,8 @@ def approve(
 ) -> None:
     """Read an operator's approval, then preview or apply the plan."""
     try:
-        approval_hash = (demo_approver.read_text(encoding="utf-8").strip()
-                         if demo_approver is not None else typer.prompt("Type the plan SHA-256"))
+        approver = FileApprover(demo_approver) if demo_approver is not None else StdinApprover()
+        approval_hash = approver.wait().sha256
         result = tools.apply(plan_id, approval_hash, confirm=apply, start=start, actor="cli")
     except (ValueError, OSError) as error:
         raise typer.BadParameter(str(error)) from None

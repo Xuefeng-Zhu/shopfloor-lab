@@ -34,11 +34,11 @@ class OfflineRehearsal(LocalAssigner):
 def experiment_metric_pairs(experiment_id):
     environment = os.getenv("FLAGSMITH_ENVIRONMENT_ID")
     token = os.getenv("FLAGSMITH_API_TOKEN")
-    if not environment or not token:
-        raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID and FLAGSMITH_API_TOKEN to check experiment metrics.")
+    if not environment:
+        raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID to check experiment metrics.")
     base = os.getenv("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1").rstrip("/")
     env_path = f"{base}/environments/{quote(environment, safe='')}"
-    headers = {"Authorization": f"Token {token}"}
+    headers = {"Authorization": f"Token {token}"} if token else {}
 
     def get(url):
         try:

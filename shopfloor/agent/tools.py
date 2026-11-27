@@ -38,8 +38,9 @@ def audited(function: Callable[P, T]) -> Callable[P, T]:
         bound.apply_defaults()
         arguments = dict(bound.arguments)
         actor = arguments.pop("actor", "local")
-        if "approval_hash" in arguments:
-            arguments["approval_hash"] = "[redacted]"
+        for field in ("approval_hash", "approval_prefix"):
+            if field in arguments:
+                arguments[field] = "[redacted]" if arguments[field] is not None else None
         row = {"ts": ledger.now().isoformat(), "actor": actor, "tool": function.__name__,
                "args": arguments}
         try:
@@ -112,7 +113,7 @@ def rehearse(config_dict: Data, *, actor: str = "local") -> Data:
 
 def validate_action(action: str, params: Data) -> Data:
     if action == "create_experiment":
-        fields(params, action, ("config", "goal"), ("start", "power_plan"))
+        fields(params, action, ("config", "goal"), ("start", "power_plan", "traffic_budget"))
         config = fields(params["config"], "config", ("flag_key", "control_key", "variant_key",
                         "offers", "primary", "guardrails", "mde", "alpha", "power",
                         "behaviour_model"), ("secondary",))
@@ -134,13 +135,24 @@ def validate_action(action: str, params: Data) -> Data:
             sizing = fields(params["power_plan"], "power_plan", ("required_shoppers", "required_days"))
             for value in sizing.values():
                 positive_id(value)
+        if "traffic_budget" in params:
+            budget = fields(params["traffic_budget"], "traffic_budget", ("shoppers", "days"))
+            for value in budget.values():
+                positive_id(value)
         return {**params, "start": start}
     if action == "set_promo_config":
         fields(params, action, ("config",))
         fields(params["config"], "config", (CONTROL, VARIANT))
         parse_promo_config(ledger.canonical(params["config"]))
     elif action in ("kill_switch_on", "kill_switch_off"):
-        fields(params, action, (), ("experiment_id",))
+        fields(params, action, (), ("experiment_id", "flag", "complete_with_control"))
+        if "flag" in params:
+            if (action != "kill_switch_on" or "experiment_id" not in params
+                    or not re.fullmatch(r"[a-zA-Z0-9_-]+", string(params["flag"], "flag"))):
+                raise ValueError("Scoped kill requires an experiment ID and flag name.")
+        if "complete_with_control" in params:
+            if "flag" not in params or params["complete_with_control"] is not True:
+                raise ValueError("Control completion requires a scoped kill switch.")
         if "experiment_id" in params:
             positive_id(params["experiment_id"])
     elif action == "ship_winner":
@@ -167,9 +179,10 @@ def propose_plan(action: str, params: Data, *, actor: str = "local") -> Plan:
 
 @audited
 def apply(plan_id: str, approval_hash: str, *, confirm: bool = False, start: bool = False,
-          actor: str = "local") -> Data:
+          actor: str = "local", approval_prefix: str | None = None) -> Data:
     destination = target()
-    plan = ledger.authorize(plan_id, approval_hash, consume=False, actor=actor, target=destination)
+    plan = ledger.authorize(plan_id, approval_hash, consume=False, actor=actor, target=destination,
+                            approval_prefix=approval_prefix)
     if start and plan.action != "create_experiment":
         raise ValueError("--start requires a create_experiment plan.")
     if start and not plan.params["start"]:
@@ -183,7 +196,8 @@ def apply(plan_id: str, approval_hash: str, *, confirm: bool = False, start: boo
         raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID before approving a plan.")
     if destination["project"] is None:
         raise ValueError("Set FLAGSMITH_PROJECT_ID before approving a plan.")
-    plan = ledger.authorize(plan_id, approval_hash, consume=True, actor=actor, target=destination)
+    plan = ledger.authorize(plan_id, approval_hash, consume=True, actor=actor, target=destination,
+                            approval_prefix=approval_prefix)
     admin = Admin(destination)
     try:
         result = admin.execute(plan)

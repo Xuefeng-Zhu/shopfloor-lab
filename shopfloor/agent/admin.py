@@ -69,13 +69,14 @@ class Admin:
             raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID.")
         return f"{self.base}/experiments/"
 
-    def call(self, method: str, path: str, body: Data | None = None) -> Data | list | None:
+    def call(self, method: str, path: str, body: Data | None = None, *,
+             timeout: float = 30) -> Data | list | None:
         headers = {}
         if token := os.getenv("FLAGSMITH_API_TOKEN"):
             headers["Authorization"] = f"Token {token}"
         try:
             response = requests.request(method, f"{self.api}/{path}", json=body,
-                                        headers=headers, timeout=30, allow_redirects=False)
+                                        headers=headers, timeout=timeout, allow_redirects=False)
         except requests.RequestException:
             raise ValueError(f"Flagsmith {method} could not reach the Admin API.") from None
         if not 200 <= response.status_code < 300:
@@ -172,11 +173,31 @@ class Admin:
         return {"experiment_id": experiment["id"], "feature": feature["name"],
                 "status": experiment["status"]}
 
+    def disable_experiment_rollout(self, experiment_id: int, flag: str) -> Data:
+        path = f"{self.experiments}{experiment_id}/"
+        experiment = self.call("GET", path)
+        if experiment["feature"]["name"] != flag or experiment["status"] != "running":
+            raise ValueError("Scoped kill requires the approved flag and a running experiment.")
+        rollout = experiment["experiment_rollout"]
+        self.call("PATCH", path + "rollout/", {
+            "enabled": False,
+            "rollout_percentage": 0,
+            "feature_state_value": rollout["feature_state_value"],
+            "multivariate_feature_state_values": [
+                {"multivariate_feature_option": row["multivariate_feature_option"],
+                 "percentage_allocation": 0}
+                for row in rollout["multivariate_feature_state_values"]
+            ],
+        })
+        return {"experiment_id": experiment_id, "flag": flag, "enabled": False}
+
     def execute(self, plan: Plan) -> Data:
         params = plan.params
         action = plan.action
         if action == "create_experiment":
             return self.create_experiment(plan)
+        if action == "kill_switch_on" and "flag" in params:
+            return self.disable_experiment_rollout(params["experiment_id"], params["flag"])
         if action in ("set_promo_config", "kill_switch_on", "kill_switch_off"):
             name = "promo_config" if action == "set_promo_config" else "promo_kill_switch"
             flag = next((row for row in self.listing(self.features + f"?search={name}")

@@ -63,7 +63,7 @@ def create(action: str, params: Data) -> Plan:
 
 
 def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
-              target: Data) -> Plan:
+              target: Data, approval_prefix: str | None = None) -> Plan:
     with journal("plans.jsonl") as stream:
         rows = [json.loads(line) for line in stream]
         row = next((r for r in rows if r["event"] == "plan" and r["id"] == plan_id), None)
@@ -73,6 +73,10 @@ def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
         if (not approval_hash.isascii() or not compare_digest(row["sha256"], approval_hash)
                 or digest(content) != row["sha256"]):
             raise ValueError("Approval hash does not match the plan.")
+        if approval_prefix is not None and not _unique_prefix(
+            rows, plan_id, row["sha256"], approval_prefix
+        ):
+            raise ValueError("Approval prefix is invalid or ambiguous.")
         age = now() - datetime.fromisoformat(row["created_at"])
         if not timedelta(0) <= age < TTL:
             raise ValueError("Plan expired or dated in the future.")
@@ -84,3 +88,17 @@ def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
             append(stream, {"event": "approval", "id": plan_id, "sha256": approval_hash,
                             "ts": now().isoformat(), "actor": actor})
         return Plan(**content, sha256=row["sha256"])
+
+
+def _unique_prefix(rows: Iterator[Data] | list[Data], plan_id: str, sha256: str,
+                   prefix: str) -> bool:
+    return 8 <= len(prefix) <= 64 and sha256.startswith(prefix) and not any(
+        row["event"] == "plan" and row["id"] != plan_id and row["sha256"].startswith(prefix)
+        for row in rows
+    )
+
+
+def unique_prefix(plan: Plan, prefix: str) -> bool:
+    """Check for collisions with every other journaled plan, including used plans."""
+    with journal("plans.jsonl") as stream:
+        return _unique_prefix(map(json.loads, stream), plan.id, plan.sha256, prefix)
