@@ -156,11 +156,14 @@ def test_candidate_validation_preserves_guardrail():
         cli.validate_candidate(config)
 
 
-def test_stub_cli_rehearses_each_and_plans_only_survivor(monkeypatch):
+@pytest.mark.parametrize("verdict", ["Run it live", "Run it live (sized)"])
+def test_stub_cli_rehearses_each_and_plans_only_survivor(monkeypatch, verdict):
+    sizing = {"required_shoppers": 100_000, "required_days": 112}
+
     def run_report(config, backend, shoppers, days, seed):
         assert (backend, shoppers, days, seed) == ("offline", 15_000, 14, 7)
         if config.offers["treatment"]["threshold"] == 41:
-            return report("Run it live", 0.05, -0.008)
+            return {**report(verdict, 0.05, -0.008), "power_plan": sizing}
         return report("Redesign", 0.1, -0.03)
 
     monkeypatch.setattr(tools, "run_report", run_report)
@@ -169,6 +172,7 @@ def test_stub_cli_rehearses_each_and_plans_only_survivor(monkeypatch):
     plan, = rows("plans.jsonl")
     assert plan["action"] == "create_experiment"
     assert plan["params"]["config"]["offers"]["treatment"]["threshold"] == 41
+    assert plan["params"].get("power_plan") == (sizing if verdict.endswith("(sized)") else None)
     assert plan["sha256"] in result.output
     assert [row["tool"] for row in rows("audit.jsonl")] == ["rehearse"] * 3 + ["propose_plan"]
 

@@ -110,7 +110,7 @@ class RehearsalConfig:
     mde: float
     alpha: float
     power: float
-    behaviour: BehaviourTable
+    behaviour: BehaviourTable | None
 
     @property
     def arms(self):

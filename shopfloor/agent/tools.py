@@ -100,7 +100,7 @@ def rehearse(config_dict: Data, *, actor: str = "local") -> Data:
 
 def validate_action(action: str, params: Data) -> Data:
     if action == "create_experiment":
-        fields(params, action, ("config", "goal"), ("start",))
+        fields(params, action, ("config", "goal"), ("start", "power_plan"))
         config = fields(params["config"], "config", ("flag_key", "control_key", "variant_key",
                         "offers", "primary", "guardrails", "mde", "alpha", "power",
                         "behaviour_model"), ("secondary",))
@@ -121,6 +121,10 @@ def validate_action(action: str, params: Data) -> Data:
         if type(start) is not bool:
             raise ValueError("start must be a boolean.")
         string(params["goal"], "goal")
+        if "power_plan" in params:
+            sizing = fields(params["power_plan"], "power_plan", ("required_shoppers", "required_days"))
+            for value in sizing.values():
+                positive_id(value)
         return {**params, "start": start}
     if action == "set_promo_config":
         fields(params, action, ("config",))

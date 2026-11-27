@@ -6,11 +6,12 @@ spend-$50/save-$10 control, a revenue primary, and a 1% relative gross-margin
 guardrail fixed across candidates. The goal guides challenger generation. The
 CLI checks the schema and the common preregistration, then ranks by verdict,
 guardrail clearance and expected directional primary lift. It saves one plan
-when the leading candidate earns **Run it live**.
+when the leading candidate earns **Run it live** or **Run it live (sized)**.
 
-The default minimum detectable effect is 3%. The rehearsal can return
-**Redesign** for inadequate enrollment even when the estimated lift and margin
-look favorable. Use `--mde 0.05` if a 5% effect is the experiment's target.
+The default minimum detectable effect is 3%. When the lift reaches the MDE,
+the margin interval clears tolerance, and only enrollment falls short,
+**Run it live (sized)** includes required exposed shoppers and days in the
+approval plan. Use `--mde 0.05` if a 5% effect is the experiment's target.
 
 ## Generate and review
 
@@ -101,4 +102,7 @@ remote state before preparing a new plan. A failed request can leave a
 new flag or an inactive experiment behind.
 
 The [Vertex smoke run](../runs/agent/demo-run.txt) screened four candidates
-and reached the qualification gate. All four returned **Redesign**.
+and stopped at the approval gate. The selected offer, Spend $75, save $12,
+returned **Run it live (sized)** with +6.40% revenue lift and a +6.23% margin
+CI lower bound. The plan calls for 114,304 exposed shoppers and 126 days at
+the rehearsal's enrollment pace.

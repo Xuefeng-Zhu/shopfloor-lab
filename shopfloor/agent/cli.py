@@ -18,7 +18,8 @@ from .ledger import Data, Plan, canonical
 from .llm import TEMPLATE, provider
 
 app = typer.Typer(invoke_without_command=True, no_args_is_help=True)
-VERDICTS = {"Run it live": 2, "Redesign": 1, "Don't bother": 0}
+LIVE_VERDICTS = ("Run it live", "Run it live (sized)")
+VERDICTS = {**dict.fromkeys(LIVE_VERDICTS, 2), "Redesign": 1, "Don't bother": 0}
 
 
 @dataclass(frozen=True)
@@ -115,10 +116,14 @@ def generate(
     for row in rejected:
         table.add_row(*row)
     Console(highlight=False, markup=False).print(table)
-    if ranked and ranked[0].report["verdict"] == "Run it live" and ranked[0].guardrail_headroom >= 0:
+    if ranked and ranked[0].report["verdict"] in LIVE_VERDICTS and ranked[0].guardrail_headroom >= 0:
         try:
-            plan = tools.propose_plan("create_experiment", {"goal": goal, "config": ranked[0].config},
-                                      actor="cli")
+            choice = ranked[0]
+            params = {"goal": goal, "config": choice.config}
+            if choice.report["verdict"] == "Run it live (sized)":
+                params["power_plan"] = {key: choice.report["power_plan"][key]
+                                        for key in ("required_shoppers", "required_days")}
+            plan = tools.propose_plan("create_experiment", params, actor="cli")
         except ValueError as error:
             raise typer.BadParameter(str(error)) from None
         print_plan(plan)

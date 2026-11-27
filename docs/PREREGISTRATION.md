@@ -1,52 +1,67 @@
 # Weekly promotion preregistration
 
-**Hypothesis.** Showing `bogo_half` increases net revenue per exposed shopper
-by at least 3% versus `spend50_save10`, while gross margin per exposed shopper
-falls by at most 1%.
+This revision was written after experiment 956. Its numeric thresholds and
+14-day horizon are unchanged from the first simulator commit,
+`82fffc4a57f7f3b48f458c2e9531d468cd87a2c6`, as verified across the history
+of `shopfloor/config.py`. Experiment 956 used the configurable rehearsal
+rule set and weekly promo YAML committed in
+`1a0113e01419f65e3e27a0800cb362979d04a51b` before the experiment started.
+The stored report records the same thresholds. The SHA-256 printed by
+`python scripts/prereg_hash.py` fingerprints this retrospective document.
 
-**Simulated ground truth.** Across four A/B runs with 40,000 generated
-shoppers each (seeds 7, 12, 83, and 101), the mean relative lifts were
-+4.75% for net revenue per exposed shopper, +2.07% for daily visit rate,
-and −1.61% for gross margin per exposed shopper. The margin decline is close
-to the 1% guardrail. Under control, shoppers within 2 km average about 1.6
-visits per week, and net revenue averages about $41 per visit.
+**Hypothesis.** Showing `bogo_half` instead of `spend50_save10` increases
+net revenue per exposed shopper by at least 3%, while gross margin per
+exposed shopper falls by at most 1%.
 
-**Population and allocation.** The experimental unit is the simulated shopper
-identity. Enroll shoppers within 8 km when they first see the weekly flyer or
-app promotion on day 1. Allocate 50/50 and keep each shopper's assignment
-throughout the 14-day horizon. Include all exposed shoppers in their assigned
-arm, including those who never visit.
+**Population and allocation.** Enroll generated shoppers within 8 km at
+first exposure and allocate 50/50 by shopper identity. Hold assignment
+throughout follow-up. Analyze all exposed shoppers in their assigned arm,
+including those with zero purchases or visits.
 
 | Role | Event | Shopper-level outcome |
 | --- | --- | --- |
-| Primary | `purchase` | Sum of net revenue after discounts |
-| Guardrail | `gross_margin` | Sum of category gross profit less discounts |
-| Secondary | `store_visit` | Occurrence of at least one visit |
+| Primary | `purchase` (954) | Net revenue after discounts, summed over follow-up |
+| Guardrail | `gross_margin` (955) | Gross profit after discounts, summed over follow-up |
+| Secondary | `store_visit` (956) | Indicator for at least one visit |
 
-The local readout also reports visits per exposed shopper-day. Sum metrics
-include zero for shoppers with no purchases.
+**Design.** Target a relative minimum detectable effect (MDE) of 3% with
+two-sided alpha 0.05 and power 0.80. Set the relative margin tolerance at
+1%. Experiment 956 generated 30,000 shoppers with seed 7. The configurable
+rehearsal uses the observed primary per-shopper means and variances to
+estimate required enrollment. This estimates the sample to detect a 3%
+effect against zero and does not power the margin criterion. The 956 readout
+estimated 54,471 exposed shoppers per arm for the revenue target and observed
+13,440 control and 13,425 treatment exposures.
 
-**Sample size.** The seeded 14-day A/A pilot uses 3,000 generated shoppers
-and yields 2,697 exposed shoppers. Run
-`.venv/bin/python -m shopfloor power --mde 0.03` to reproduce the estimate of
-11,505 exposed shoppers per arm, or 23,010 total. This uses the pilot mean and
-variance, equal allocation, 80% power, and two-sided alpha of 0.05. This
-calculation powers the revenue test against zero lift at a true lift of 3%.
-The additional revenue point-estimate threshold and margin criterion have
-their own operating characteristics. Fix the planned input cohort at 30,000
-generated shoppers, which yields about 26,900 exposed shoppers at the pilot rate.
-A run that misses the planned exposed sample is exploratory.
+**Stopping rule.** Follow the same cohort for a fixed 14 simulated days
+with no peeking at interim effects, early stopping, or extending follow-up
+to reach a target sample.
 
-**Stopping rule.** Expose once and collect the full 14 simulated days from
-the same cohort. Read the results at the fixed horizon, with no interim
-peeking, early stopping, or extending the horizon to meet the target.
+**Analysis plan.** Verify enrollment, event delivery, and metric definitions.
+Test the 50/50 split with Pearson chi-square and flag SRM at p < 0.05.
+Calculate shopper-level means, treatment minus control, and two-sided 95%
+Welch intervals on the difference. Divide the difference and its bounds by
+the absolute control mean for the relative lift and interval. Report visit
+occurrence and segment summaries as secondary or exploratory.
 
-**Decision rule.** First run a Pearson chi-square test against the 50/50
-allocation. Treat `p < 0.05` as a sample-ratio mismatch and investigate before
-interpreting effects. For a valid planned A/B run, declare success if the
-revenue lift point estimate is at least 3%, the two-sided Welch test gives
-`p < 0.05`, and the one-sided 95% lower confidence bound on
-`variant margin − 0.99 × control margin` is at least zero with positive
-control margin. Report a two-sided 95% shopper bootstrap interval for the
-absolute revenue difference. Use visit occurrence and daily visit rate for
-interpretation. Smaller demo runs can illustrate the thresholds.
+**Decision rule used by 956.** Redesign when instrumentation or SRM fails,
+or the primary relative effect is unavailable. Return Don't bother if the
+primary interval is wholly unfavorable, or if the point estimate is below
+half the MDE and the upper bound is below the MDE. On remaining runs require
+the margin interval's lower bound to be at least −1%, adequate power at the
+rehearsal size, and a revenue point estimate of at least +3% for Run it live.
+Experiment 956 returned Redesign at the instrumentation check. Its local
+event delivery counts matched the queue, and the later reconciliation
+verified the remote aggregates. The earlier preregistration's live ship
+criterion required a revenue lift point estimate of at least +3%, a
+two-sided Welch p < 0.05, and a nonnegative one-sided 95% lower bound on
+`treatment margin − 0.99 × control margin` with positive control margin.
+That live ship criterion and the configurable rehearsal verdict answer
+different questions.
+
+**Simulator version for 956.** The Git commit for `data/calibration.json`
+was `c0e140b7551a4425b740bbcd54811165011b644c`. Its Git blob at the
+rehearsal commit was `9cbf291ecb1ea90e1f294995141d859940c297ed`.
+The pinned behaviour table `data/behaviour/cloudflare__clef-flash.json`
+at that commit has SHA-256
+`3d5858c0978d42f2cec749a9d8f0404c18d1526ff5121a9ef3ad39f639fa1b63`.

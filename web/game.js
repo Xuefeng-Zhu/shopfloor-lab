@@ -236,14 +236,14 @@ byId("rehearsal-file").addEventListener("change", async event => {
     if (file !== event.target.files[0]) return;
     const plan = report?.power_plan;
     if (typeof report?.flag_key !== "string" || typeof report.reason !== "string" ||
-        !["Run it live", "Redesign", "Don't bother"].includes(report.verdict) ||
+        !["Run it live", "Run it live (sized)", "Redesign", "Don't bother"].includes(report.verdict) ||
         !plan || (plan.required_shoppers !== null &&
           (!Number.isFinite(plan.required_shoppers) || !Number.isFinite(plan.required_days)))) {
       throw new Error("Invalid report");
     }
     byId("rehearsal-title").textContent = `Rehearsal · ${report.flag_key}`;
     byId("rehearsal-decision").textContent = report.verdict;
-    byId("rehearsal-decision").className = report.verdict === "Run it live" ? "pass" : "fail";
+    byId("rehearsal-decision").className = ["Run it live", "Run it live (sized)"].includes(report.verdict) ? "pass" : "fail";
     byId("rehearsal-reason").textContent = report.reason;
     byId("rehearsal-power").textContent = plan.required_shoppers === null
       ? "Power plan unavailable"

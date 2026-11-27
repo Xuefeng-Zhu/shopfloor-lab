@@ -1,0 +1,270 @@
+{
+  "flag_key": "aa_check",
+  "control_key": "control",
+  "variant_key": "b",
+  "offers": {
+    "control": {
+      "label": "Spend $50, save $10",
+      "threshold": 50,
+      "discount": 10
+    },
+    "b": {
+      "label": "Spend $50, save $10",
+      "threshold": 50,
+      "discount": 10
+    }
+  },
+  "backend": "flagsmith",
+  "shoppers": 30000,
+  "days": 14,
+  "seed": 11,
+  "behaviour_model": "cloudflare:clef-flash",
+  "instrumentation": {
+    "status": "passed",
+    "flag_resolved": true,
+    "both_arms_served": true,
+    "unresolved": {},
+    "experiment_id": 1026,
+    "events_sent": {
+      "$flag_exposure": 26900,
+      "purchase": 39914,
+      "gross_margin": 39914,
+      "store_visit": 39914
+    },
+    "events_queued": {
+      "$flag_exposure": 26900,
+      "purchase": 39914,
+      "gross_margin": 39914,
+      "store_visit": 39914
+    },
+    "metrics_match": {
+      "purchase/sum": true,
+      "gross_margin/sum": true,
+      "store_visit/occurrence": true
+    },
+    "metrics_error": null
+  },
+  "srm": {
+    "counts": {
+      "control": 13566,
+      "b": 13334
+    },
+    "p": 0.1572066489866997,
+    "passed": true
+  },
+  "power_plan": {
+    "mde": 0.03,
+    "alpha": 0.05,
+    "power": 0.8,
+    "followup_days": 14,
+    "enrolled_per_wave": 26900,
+    "required_per_arm": 55247,
+    "required_shoppers": 110494,
+    "required_days": 70,
+    "powered": false
+  },
+  "primary": {
+    "event": "purchase",
+    "aggregation": "sum",
+    "direction": "increase",
+    "tolerance": 0.0,
+    "estimate": {
+      "control_mean": 44.36032728881026,
+      "variant_mean": 43.783971801409926,
+      "difference": -0.5763554874003347,
+      "difference_ci": [
+        -2.4632660199778016,
+        1.3105550451771322
+      ],
+      "lift": -0.012992588707651812,
+      "ci": [
+        -0.05552858084072684,
+        0.02954340342542322
+      ]
+    }
+  },
+  "guardrails": [
+    {
+      "event": "gross_margin",
+      "aggregation": "sum",
+      "direction": "increase",
+      "tolerance": 0.01,
+      "estimate": {
+        "control_mean": 12.976458794043934,
+        "variant_mean": 12.788062096895157,
+        "difference": -0.18839669714877694,
+        "difference_ci": [
+          -0.7391795160319509,
+          0.362386121734397
+        ],
+        "lift": -0.014518344344856946,
+        "ci": [
+          -0.05696311511205406,
+          0.02792642642234017
+        ]
+      }
+    }
+  ],
+  "secondary": [
+    {
+      "event": "store_visit",
+      "aggregation": "occurrence",
+      "direction": "increase",
+      "tolerance": 0.0,
+      "estimate": {
+        "control_mean": 0.6359280554326994,
+        "variant_mean": 0.6331933403329834,
+        "difference": -0.002734715099716012,
+        "difference_ci": [
+          -0.014245348695323222,
+          0.008775918495891199
+        ],
+        "lift": -0.004300352966587159,
+        "ci": [
+          -0.022400881001594396,
+          0.013800175068420076
+        ]
+      }
+    }
+  ],
+  "segments": {
+    "multibuy_lovers": {
+      "counts": {
+        "control": 7215,
+        "b": 7098
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 45.493405405405404,
+            "variant_mean": 43.37061284868977,
+            "difference": -2.1227925567156376,
+            "difference_ci": [
+              -4.718896524960352,
+              0.4733114115290764
+            ],
+            "lift": -0.046661544410641395,
+            "ci": [
+              -0.10372704533566672,
+              0.010403956514383925
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 13.350785862785862,
+            "variant_mean": 12.717613412228797,
+            "difference": -0.6331724505570655,
+            "difference_ci": [
+              -1.390266132484426,
+              0.1239212313702952
+            ],
+            "lift": -0.04742585620536225,
+            "ci": [
+              -0.10413365525992521,
+              0.009281942849200713
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6354816354816355,
+            "variant_mean": 0.628909551986475,
+            "difference": -0.0065720834951604745,
+            "difference_ci": [
+              -0.022374558160867968,
+              0.009230391170547018
+            ],
+            "lift": -0.010341893657051869,
+            "ci": [
+              -0.03520881943962102,
+              0.01452503212551728
+            ]
+          }
+        }
+      ]
+    },
+    "large_households": {
+      "counts": {
+        "control": 2019,
+        "b": 1950
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 57.52592372461614,
+            "variant_mean": 54.43404615384616,
+            "difference": -3.091877570769981,
+            "difference_ci": [
+              -9.020949596445353,
+              2.837194454905392
+            ],
+            "lift": -0.0537475518962753,
+            "ci": [
+              -0.15681538013417703,
+              0.049320276341626425
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 16.687102526002974,
+            "variant_mean": 15.754851282051282,
+            "difference": -0.9322512439516917,
+            "difference_ci": [
+              -2.6763251176062988,
+              0.8118226297029154
+            ],
+            "lift": -0.055866573750535456,
+            "ci": [
+              -0.16038285337049182,
+              0.04864970586942091
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6503219415552254,
+            "variant_mean": 0.6241025641025642,
+            "difference": -0.02621937745266123,
+            "difference_ci": [
+              -0.05614968885738032,
+              0.0037109339520578592
+            ],
+            "lift": -0.040317534712051045,
+            "ci": [
+              -0.08634137227955131,
+              0.005706302855449214
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "verdict": "Don't bother",
+  "reason": "Expected primary lift is below half the MDE and its interval misses the MDE."
+}

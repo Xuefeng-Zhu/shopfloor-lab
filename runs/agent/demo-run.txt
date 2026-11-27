@@ -3,19 +3,73 @@ Rehearsing candidate 1/4.
 Rehearsing candidate 2/4.
 Rehearsing candidate 3/4.
 Rehearsing candidate 4/4.
-┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Candidate ┃ Treatment                     ┃ Verdict  ┃ Primary lift ┃ Margin CI low ┃ Reason                         ┃
-┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ 1         │ Spend $75, save $12           │ Redesign │ +6.40%       │ +6.23%        │ The simulated enrollment is    │
-│           │                               │          │              │               │ underpowered for the           │
-│           │                               │          │              │               │ preregistered MDE.             │
-│ 3         │ Multi-buy: 15% off Snacks &   │ Redesign │ +6.09%       │ +10.37%       │ The simulated enrollment is    │
-│           │ Beverages                     │          │              │               │ underpowered for the           │
-│           │                               │          │              │               │ preregistered MDE.             │
-│ 2         │ 15% off Bakery & Produce      │ Redesign │ +2.06%       │ +2.95%        │ The simulated enrollment is    │
-│           │                               │          │              │               │ underpowered for the           │
-│           │                               │          │              │               │ preregistered MDE.             │
-│ 4         │ 8% off Entire Basket          │ Redesign │ -2.92%       │ -13.47%       │ Guardrail gross_margin could   │
-│           │                               │          │              │               │ breach its tolerance.          │
-└───────────┴───────────────────────────────┴──────────┴──────────────┴───────────────┴────────────────────────────────┘
-No candidate qualified for live testing. No approval plan was created.
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Candidate ┃ Treatment                             ┃ Verdict             ┃ Primary lift ┃ Margin CI low ┃ Reason                                    ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ 1         │ Spend $75, save $12                   │ Run it live (sized) │ +6.40%       │ +6.23%        │ The rehearsal is underpowered. Use the    │
+│           │                                       │                     │              │               │ live power plan.                          │
+│ 3         │ Multibuy 15% off snacks and beverages │ Run it live (sized) │ +6.09%       │ +10.37%       │ The rehearsal is underpowered. Use the    │
+│           │                                       │                     │              │               │ live power plan.                          │
+│ 2         │ 15% off bakery and personal care      │ Redesign            │ +2.97%       │ +5.95%        │ Expected primary lift falls short of the  │
+│           │                                       │                     │              │               │ preregistered MDE.                        │
+│ 4         │ 8% off entire basket                  │ Redesign            │ -2.92%       │ -13.47%       │ Guardrail gross_margin could breach its   │
+│           │                                       │                     │              │               │ tolerance.                                │
+└───────────┴───────────────────────────────────────┴─────────────────────┴──────────────┴───────────────┴───────────────────────────────────────────┘
+{
+  "id": "9988e4351e4447e6873aff8f2828a2cb",
+  "action": "create_experiment",
+  "params": {
+    "goal": "raise net revenue per shopper without dropping gross margin more than 1%",
+    "config": {
+      "flag_key": "weekly_promo",
+      "control_key": "control",
+      "variant_key": "treatment",
+      "offers": {
+        "control": {
+          "label": "Spend $50, save $10",
+          "threshold": 50.0,
+          "discount": 10.0
+        },
+        "treatment": {
+          "label": "Spend $75, save $12",
+          "threshold": 75.0,
+          "discount": 12.0
+        }
+      },
+      "primary": {
+        "event": "purchase",
+        "direction": "increase"
+      },
+      "guardrails": [
+        {
+          "event": "gross_margin",
+          "direction": "increase",
+          "tolerance": 0.01
+        }
+      ],
+      "secondary": [
+        {
+          "event": "store_visit",
+          "direction": "increase"
+        }
+      ],
+      "mde": 0.03,
+      "alpha": 0.05,
+      "power": 0.8,
+      "behaviour_model": "data/behaviour/cloudflare__clef-flash.json"
+    },
+    "power_plan": {
+      "required_shoppers": 114304,
+      "required_days": 126
+    },
+    "start": false,
+    "target": {
+      "api": "https://api.flagsmith.com/api/v1",
+      "project": 56693,
+      "environment": "dMvyz3aH5Q5hnwV5sbtN7x"
+    }
+  },
+  "created_at": "2026-11-27T06:51:06.340617+00:00",
+  "sha256": "2e72f74764156876b2d779320728b84c63bcb9595fbaaaa9ba2d3e5ac5ca3e94"
+}
+Approval command: python -m shopfloor agent approve 9988e4351e4447e6873aff8f2828a2cb 2e72f74764156876b2d779320728b84c63bcb9595fbaaaa9ba2d3e5ac5ca3e94 --apply

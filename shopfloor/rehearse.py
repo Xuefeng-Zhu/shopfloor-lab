@@ -41,7 +41,8 @@ def directional_bounds(metric):
     return (low, high) if metric["direction"] == "increase" else (-high, -low)
 
 
-def decide(primary, guardrails, mde, powered, srm_pass=True, instrumentation_pass=True):
+def decide(primary, guardrails, mde, powered, srm_pass=True, instrumentation_pass=True,
+           *, can_size=True):
     if not instrumentation_pass:
         return "Redesign", "Flagsmith instrumentation checks failed."
     if not srm_pass:
@@ -62,10 +63,12 @@ def decide(primary, guardrails, mde, powered, srm_pass=True, instrumentation_pas
         low, _ = directional_bounds(guardrail)
         if low < -guardrail["tolerance"]:
             return "Redesign", f"Guardrail {guardrail['event']} could breach its tolerance."
-    if not powered:
-        return "Redesign", "The simulated enrollment is underpowered for the preregistered MDE."
     if expected < mde:
         return "Redesign", "Expected primary lift falls short of the preregistered MDE."
+    if not powered:
+        if not can_size:
+            return "Redesign", "A live sample size could not be estimated."
+        return "Run it live (sized)", "The rehearsal is underpowered. Use the live power plan."
     return "Run it live", "Expected primary lift reaches the MDE, guardrails clear, and enrollment meets the power plan."
 
 
@@ -112,11 +115,12 @@ def build_report(frame, config: RehearsalConfig, assigner, backend, shoppers, da
         segment_counts, effects = summarize(subset)
         segments[name] = {"counts": segment_counts, "effects": effects}
     verdict, reason = decide(primary, guardrails, config.mde, plan["powered"], srm_pass,
-                             instrumentation["status"] != "failed")
+                             instrumentation["status"] != "failed",
+                             can_size=plan["required_shoppers"] is not None)
     return {
         "flag_key": config.flag_key, "control_key": config.control_key, "variant_key": config.variant_key,
         "offers": config.offers, "backend": backend, "shoppers": shoppers, "days": days,
-        "seed": seed, "behaviour_model": config.behaviour.model,
+        "seed": seed, "behaviour_model": config.behaviour.model if config.behaviour else "none",
         "instrumentation": instrumentation, "srm": {"counts": counts, "p": srm_p, "passed": srm_pass},
         "power_plan": plan, "primary": primary, "guardrails": guardrails, "secondary": secondary,
         "segments": segments,

@@ -44,8 +44,23 @@ cohorts at the rehearsal's enrollment pace, with a full follow-up window
 for each cohort. Use your expected live enrollment pace to interpret it.
 The report shows Welch intervals for the difference, scaled by the
 absolute control mean for relative lifts. A live verdict requires an
-expected primary lift at least as large as the MDE, passing checks, enough
-enrollment and guardrail intervals within tolerance.
+expected primary lift at least as large as the MDE, passing checks, and
+guardrail intervals within tolerance. When only enrollment falls short,
+**Run it live (sized)** supplies the required enrollment and duration.
+
+## Evidence
+
+- [Preregistration](docs/PREREGISTRATION.md) records the criteria used by experiment 956.
+  The 3% revenue MDE, 1% margin tolerance, alpha 0.05, 80% power, and fixed 14-day
+  horizon predate the run.
+- [Reconciliation](docs/RECONCILIATION.md) compares experiment 956 and the Flagsmith
+  A/A pipeline check. Experiment 956 recorded 26,865 exposures, −6.66% revenue
+  lift, and −28.50% margin lift in both readouts. The A/A exposed 26,900 shoppers,
+  passed the allocation check (p = 0.157), and had intervals spanning zero for
+  all three metrics in both systems.
+- [Robustness](docs/ROBUSTNESS.md) covers five seeds and four behaviour settings.
+  All 20 runs withheld a live recommendation. Revenue lift ranged from −12.42% to
+  −1.17% and margin lift from −32.85% to −25.48%.
 
 ## Track 2 · Shopfloor Agent
 
