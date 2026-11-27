@@ -257,6 +257,8 @@ byId("rehearsal-file").addEventListener("change", async event => {
 
 function showScore() {
   const result = replay.analysis;
+  byId("score-source").textContent = replay.backend === "local"
+    ? "Offline replay · local assignment" : "Assigned by Flagsmith Experimentation";
   if (replay.kill_switch) {
     byId("decision").textContent = "Promotions off";
     byId("verdict").textContent = result.text;
@@ -298,7 +300,6 @@ function showScore() {
     row.innerHTML = `<div><span>${label}</span><strong class="${css}">${value}</strong></div><small>${detail}</small>`;
     return row;
   }));
-  byId("score-source").textContent = replay.backend === "local" ? "Offline replay · local assignment" : "";
   score.showModal();
 }
 

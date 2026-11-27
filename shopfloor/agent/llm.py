@@ -52,9 +52,12 @@ class VertexGemini:
         from google import genai
         from google.genai.types import GenerateContentConfig, HttpOptions
 
+        project = os.getenv("GOOGLE_CLOUD_PROJECT")
+        if not project:
+            raise ValueError("Set GOOGLE_CLOUD_PROJECT for Vertex Gemini.")
         with genai.Client(
             vertexai=True,
-            project=os.getenv("GOOGLE_CLOUD_PROJECT", "fb-ailogic26vrt-3334"),
+            project=project,
             location="global",
             http_options=HttpOptions(timeout=120_000),
         ) as client:

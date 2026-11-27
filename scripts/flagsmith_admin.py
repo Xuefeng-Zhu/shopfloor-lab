@@ -8,7 +8,6 @@ from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = os.environ.get("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1").rstrip("/")
-PROJECT = 56693
 FEATURE_ID = 306454
 VARIANT_ID = 37660
 OUTDATED = 909

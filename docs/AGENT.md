@@ -31,7 +31,7 @@ Choose a provider with `--model` or `SHOPFLOOR_LLM`. Use
 
 | Provider | Configuration |
 | --- | --- |
-| `vertex-gemini` | Google Application Default Credentials and `google-genai`. Uses `GOOGLE_CLOUD_PROJECT` (default `fb-ailogic26vrt-3334`), the global location, and `VERTEX_GEMINI_MODEL` (default `gemini-4-carbon`). |
+| `vertex-gemini` | Google Application Default Credentials and `google-genai`. Uses the required `GOOGLE_CLOUD_PROJECT`, the global location, and `VERTEX_GEMINI_MODEL` (default `gemini-4-carbon`). |
 | `openai-compatible` | `OPENAI_BASE_URL` (including the API prefix, typically `/v1`), `OPENAI_API_KEY`, and optionally `OPENAI_MODEL`. |
 | `stub` | Deterministic JSON offers without a provider request. |
 

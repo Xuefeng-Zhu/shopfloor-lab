@@ -112,12 +112,13 @@ def main():
                 "Matching metric denominators alone cannot verify that all outcome events reached "
                 "the aggregates. The snapshots do not establish the cause of the gap.", "",
             ])
-    sections.extend([
-        "Experiment 956's original instrumentation check failed because its process lacked the "
-        "required Admin API environment or token setting. The reconciliation compares the stored "
-        "local report with the API readout and preserves that original instrumentation result.",
-        "",
-    ])
+        if run == "rehearsal-live-956":
+            sections.extend([
+                "Experiment 956's original instrumentation check failed because its process lacked the "
+                "required Admin API environment or token setting. The reconciliation compares the stored "
+                "local report with the API readout and preserves that original instrumentation result.",
+                "",
+            ])
     output = "\n".join(sections)
     (ROOT / "docs/RECONCILIATION.md").write_text(output)
     print(output, end="")
