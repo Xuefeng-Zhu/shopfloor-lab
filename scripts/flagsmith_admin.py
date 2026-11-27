@@ -4,8 +4,8 @@ import argparse
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.parse import quote, urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = os.environ.get("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1").rstrip("/")
 PROJECT = 56693
@@ -13,6 +13,16 @@ FEATURE_ID = 306454
 VARIANT_ID = 37660
 OUTDATED = 909
 METRIC_IDS = (954, 955, 956)
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def project_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--project", type=int, default=os.getenv("FLAGSMITH_PROJECT_ID"),
+                        help="project ID (or FLAGSMITH_PROJECT_ID)", required=not os.getenv("FLAGSMITH_PROJECT_ID"))
 
 
 def environment_argument(parser: argparse.ArgumentParser) -> None:
@@ -23,7 +33,7 @@ def environment_argument(parser: argparse.ArgumentParser) -> None:
 def environment(parser, args):
     if not args.env:
         parser.error("Supply --env or FLAGSMITH_ENVIRONMENT_ID.")
-    return f"environments/{args.env}"
+    return f"environments/{quote(args.env, safe='')}"
 
 
 def call(method, path, body=None):
@@ -33,7 +43,7 @@ def call(method, path, body=None):
     if token:
         req.add_header("Authorization", f"Token {token}")
     try:
-        with urlopen(req, data=json.dumps(body).encode() if body is not None else None,
+        with build_opener(NoRedirect()).open(req, data=json.dumps(body).encode() if body is not None else None,
                      timeout=30) as response:
             raw = response.read()
     except HTTPError as error:
@@ -44,7 +54,13 @@ def call(method, path, body=None):
 
 
 def listing(path):
+    endpoint = f"{API}/{path}"
+    expected = urlsplit(endpoint)._replace(query="", fragment="")
+    visited = set()
     while path:
+        if path in visited:
+            raise SystemExit("Flagsmith returned a repeated pagination link.")
+        visited.add(path)
         page = call("GET", path)
         if isinstance(page, list):
             yield from page
@@ -53,8 +69,10 @@ def listing(path):
         link = page.get("next")
         if not link:
             return
-        parsed = urlsplit(link)
-        path = parsed.path.removeprefix(urlsplit(API).path) + "?" + parsed.query
+        parsed = urlsplit(urljoin(endpoint, link))
+        if parsed._replace(query="", fragment="") != expected:
+            raise SystemExit("Flagsmith returned an unexpected pagination link.")
+        path = path.partition("?")[0] + "?" + parsed.query
 
 
 def feature_state(base, feature):

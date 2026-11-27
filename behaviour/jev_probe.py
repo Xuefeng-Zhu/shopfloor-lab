@@ -41,11 +41,14 @@ def shopper(deal, hh, sens, dist=None):
 
 
 def main() -> int:
-    sys.path.insert(0, os.environ.get("JEV_STYLE_DIR", "/workspace/work/jevstyle/repo"))
+    model_dir = os.environ.get("JEV_STYLE_DIR")
+    if not model_dir:
+        raise SystemExit("Set JEV_STYLE_DIR to the local Jev-Style runtime and model directory.")
+    sys.path.insert(0, model_dir)
     from jev_style_decision_gguf import JevStyleDecisionGGUF  # noqa: E402
 
     t0 = time.time()
-    eng = JevStyleDecisionGGUF(model_dir=os.environ.get("JEV_STYLE_DIR", "/workspace/work/jevstyle/repo"),
+    eng = JevStyleDecisionGGUF(model_dir=model_dir,
                                quant="Q4_K_M", n_gpu_layers=0, threads=os.cpu_count())
     out = {"model": "chaoliangUNSW/Jev-Style-2B-Decision-v4 (Q4_K_M GGUF)", "visit": [], "padding": [], "bogo": []}
     try:

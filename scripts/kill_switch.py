@@ -2,16 +2,17 @@
 
 import argparse
 
-from flagsmith_admin import PROJECT, call, environment, environment_argument, feature_state, listing
+from flagsmith_admin import call, environment, environment_argument, feature_state, listing, project_argument
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("on", "off", "status"))
     environment_argument(parser)
+    project_argument(parser)
     args = parser.parse_args()
     base = environment(parser, args)
-    flag = next((flag for flag in listing(f"projects/{PROJECT}/features/?search=promo_kill_switch")
+    flag = next((flag for flag in listing(f"projects/{args.project}/features/?search=promo_kill_switch")
                  if flag["name"] == "promo_kill_switch"), None)
     if not flag:
         parser.error("Run setup_promo.py --apply first.")

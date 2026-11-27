@@ -73,8 +73,9 @@ def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
         if (not approval_hash.isascii() or not compare_digest(row["sha256"], approval_hash)
                 or digest(content) != row["sha256"]):
             raise ValueError("Approval hash does not match the plan.")
-        if now() >= datetime.fromisoformat(row["created_at"]) + TTL:
-            raise ValueError("Plan expired.")
+        age = now() - datetime.fromisoformat(row["created_at"])
+        if not timedelta(0) <= age < TTL:
+            raise ValueError("Plan expired or dated in the future.")
         if any(r["event"] == "approval" and r["id"] == plan_id for r in rows):
             raise ValueError("Plan already used.")
         if row["params"]["target"] != target:

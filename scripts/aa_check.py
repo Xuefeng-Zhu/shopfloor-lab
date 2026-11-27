@@ -5,10 +5,9 @@ import json
 import time
 from dataclasses import replace
 
-from scripts.flagsmith_admin import METRIC_IDS
 from flagsmith.exceptions import FlagsmithFeatureDoesNotExistError
 
-from shopfloor.agent.admin import Admin, target
+from shopfloor.agent.admin import Admin, METRIC_AGGREGATIONS, target
 from shopfloor.agent.tools import ROOT
 from shopfloor.assign import FlagsmithAssigner
 from shopfloor.rehearsal_config import load_config
@@ -16,11 +15,10 @@ from shopfloor.rehearse import rehearse
 
 NAME = "A/A pipeline check"
 FLAG = "aa_check"
-OUT = ROOT / "runs" / "aa-check"
-METRICS = [{"metric": id_, "expected_direction": "increase"} for id_ in METRIC_IDS]
 
 
 def setup(admin):
+    metric_ids = [admin.metric_id(event, aggregation) for event, aggregation in METRIC_AGGREGATIONS.items()]
     feature = next((row for row in admin.listing(admin.features + "?search=aa_check")
                     if row["name"] == FLAG), None)
     if feature is None:
@@ -46,7 +44,7 @@ def setup(admin):
     if existing:
         experiment = admin.call("GET", f"{admin.experiments}{existing['id']}/")
         if (experiment["feature"]["id"] != feature["id"]
-                or {row["metric"] for row in experiment["metrics"]} != set(METRIC_IDS)):
+                or {row["metric"] for row in experiment["metrics"]} != set(metric_ids)):
             raise ValueError("Existing A/A experiment has unexpected feature or metrics.")
         if experiment["status"] == "completed":
             return experiment
@@ -61,7 +59,7 @@ def setup(admin):
     return admin.call("POST", admin.experiments, {
         "feature": feature["id"], "name": NAME,
         "hypothesis": "Identical spend50_save10 mechanics in both arms produce zero lift.",
-        "metrics": METRICS,
+        "metrics": [{"metric": metric_id, "expected_direction": "increase"} for metric_id in metric_ids],
         "experiment_rollout": {
             "enabled": True, "rollout_percentage": 100,
             "feature_state_value": {"type": "string", "value": "a"},
@@ -101,14 +99,14 @@ def wait_for_rollout(experiment_id):
     raise ValueError("SDK did not observe both A/A arms in the active rollout.")
 
 
-def run(admin):
+def run(admin, output):
     experiment = setup(admin)
     path = f"{admin.experiments}{experiment['id']}/"
     print(f"A/A experiment {experiment['id']} ({experiment['status']})", flush=True)
-    report_path = OUT / "report.json"
-    remote_path = OUT / "flagsmith.json"
-    started = OUT / "enrollment.json"
-    OUT.mkdir(parents=True, exist_ok=True)
+    report_path = output / "report.json"
+    remote_path = output / "flagsmith.json"
+    started = output / "enrollment.json"
+    output.mkdir(parents=True, exist_ok=True)
     if experiment["status"] == "completed":
         if experiment["rollout_decision"] != "control":
             raise ValueError("A/A experiment completed with an unexpected decision.")
@@ -149,15 +147,16 @@ def run(admin):
     completed = admin.call("POST", path + "complete/", {"rollout_decision": "control"})
     if completed["status"] != "completed" or completed["rollout_decision"] != "control":
         raise ValueError("Flagsmith did not complete the A/A with control.")
-    print(f"Completed with control. Evidence is in {OUT}.")
+    print(f"Completed with control. Evidence is in {output}.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--out", type=Path, default=ROOT / "runs" / "aa-check-runtime")
     args = parser.parse_args()
     if args.apply:
-        run(Admin(target()))
+        run(Admin(target()), args.out)
     else:
         print("Dry run. Create or reuse aa_check (a/b) and A/A pipeline check in the configured "
               "environment, allocate 50/50, rehearse identical offers (30,000 shoppers, 14 days, "

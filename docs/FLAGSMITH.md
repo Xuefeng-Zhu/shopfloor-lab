@@ -4,7 +4,8 @@ Shopfloor Lab uses the Development environment (ID 121265) in “My first
 project” (ID 56693). Set `FLAGSMITH_ENVIRONMENT_KEY` to the server-side SDK
 key from `.env` for simulation. For the scripts below, set
 `FLAGSMITH_ENVIRONMENT_ID` to the Development environment API identifier
-used in Admin API URLs, or pass it with `--env`. The scripts accept
+used in Admin API URLs, or pass it with `--env`. Set `FLAGSMITH_PROJECT_ID`
+for the flag and segment scripts, or pass it with `--project`. The scripts accept
 `FLAGSMITH_API_TOKEN` for environments without sandbox-injected auth.
 
 ## Rehearsal backend
@@ -93,6 +94,8 @@ you intend to start the calibrated experiment.
 .venv/bin/python scripts/ship_winner.py --experiment ID --run runs/RUN_DIRECTORY
 ```
 
+For a saved YAML rehearsal, the report must identify the requested experiment
+and recommend `Run it live` before the script can ship the challenger.
 The script defaults to the newest matching saved Flagsmith A/B run when
 `--run` is omitted. It compares the local preregistered decision with the
 warehouse result for the same experiment. The warehouse must show at least

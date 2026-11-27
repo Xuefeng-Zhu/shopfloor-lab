@@ -489,7 +489,7 @@ def calibrate(directory):
 
 
 if __name__ == "__main__":
-    source = Path(os.environ.get("DUNNHUMBY_DIR", "/workspace/work/dunnhumby"))
+    source = Path(os.environ.get("DUNNHUMBY_DIR", "data/raw"))
     output = ROOT / "data" / "calibration.json"
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(calibrate(source), indent=2, allow_nan=False) + "\n")

@@ -86,10 +86,12 @@ def get_experiment(id: int, *, actor: str = "local") -> Data:
 
 
 @audited
-def experiment_results(id: int, *, actor: str = "local") -> Data:
+def experiment_results(id: int, *, refresh: bool = False, actor: str = "local") -> Data:
     positive_id(id)
     admin = Admin(target())
     path = f"{admin.experiments}{id}/results/"
+    if not refresh:
+        return admin.call("GET", path)
     try:
         admin.call("POST", path + "refresh/")
     except AdminHTTPError as error:
@@ -179,6 +181,8 @@ def apply(plan_id: str, approval_hash: str, *, confirm: bool = False, start: boo
         return {"dry_run": True, "plan": asdict(plan)}
     if not destination["environment"]:
         raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID before approving a plan.")
+    if destination["project"] is None:
+        raise ValueError("Set FLAGSMITH_PROJECT_ID before approving a plan.")
     plan = ledger.authorize(plan_id, approval_hash, consume=True, actor=actor, target=destination)
     admin = Admin(destination)
     try:

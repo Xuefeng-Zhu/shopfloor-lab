@@ -32,11 +32,11 @@ def main():
     rehearsal = candidates[0] / "report.json" if args.run else None
     if rehearsal is not None and rehearsal.is_file():
         report = json.loads(rehearsal.read_text())
-        if report.get("backend") != "flagsmith":
-            parser.error("The rehearsal report was not run on the Flagsmith backend.")
-        primary = report["primary"]["estimate"]
-        guards_ok = all(g["estimate"]["ci"][0] >= -g["tolerance"] for g in report["guardrails"])
-        local = {"decision": "Ship" if primary["ci"][0] > 0 and guards_ok else "Don't ship"}
+        if (report.get("backend") != "flagsmith" or report.get("flag_key") != c.FEATURE
+                or report.get("variant_key") != c.VARIANT
+                or report.get("instrumentation", {}).get("experiment_id") != args.experiment):
+            parser.error("The rehearsal report does not match the requested Flagsmith experiment.")
+        local = {"decision": "Ship" if report.get("verdict") == "Run it live" else "Don't ship"}
         run = candidates[0]
     else:
         local = None

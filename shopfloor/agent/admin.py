@@ -8,7 +8,7 @@ from urllib.parse import quote, quote_plus, urljoin, urlsplit
 
 import requests
 
-from scripts.flagsmith_admin import METRIC_IDS as SHOPFLOOR_METRIC_IDS, PROJECT
+from scripts.flagsmith_admin import METRIC_IDS as SHOPFLOOR_METRIC_IDS
 
 from ..rehearsal_config import DEFAULT_AGGREGATION
 from .ledger import Data, Plan, canonical
@@ -21,7 +21,8 @@ class AdminHTTPError(ValueError):
     def __init__(self, method: str, status: int, path: str, body: str) -> None:
         self.status = status
         self.path = path.partition("?")[0]
-        for name in ("FLAGSMITH_API_TOKEN", "FLAGSMITH_API_KEY"):
+        for name in ("FLAGSMITH_API_TOKEN", "FLAGSMITH_API_KEY", "FLAGSMITH_ENVIRONMENT_KEY",
+                     "FLAGSMITH_ADMIN_TOKEN", "FLAGSMITH_ADMIN_PASSWORD"):
             if secret := os.getenv(name):
                 for value in {secret, quote(secret, safe=""), quote_plus(secret)}:
                     body = body.replace(value, "[redacted]")
@@ -33,9 +34,17 @@ class AdminHTTPError(ValueError):
 
 
 def target() -> Data:
+    api = os.getenv("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1").rstrip("/")
+    url = urlsplit(api)
+    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+            or url.query or url.fragment):
+        raise ValueError("Use a Flagsmith Admin API URL without credentials, query, or fragment.")
+    project = os.getenv("FLAGSMITH_PROJECT_ID")
+    if project and (not project.isascii() or not project.isdecimal() or int(project) < 1):
+        raise ValueError("Set FLAGSMITH_PROJECT_ID to a positive integer.")
     return {
-        "api": os.getenv("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1").rstrip("/"),
-        "project": int(os.getenv("FLAGSMITH_PROJECT_ID", str(PROJECT))),
+        "api": api,
+        "project": int(project) if project else None,
         "environment": os.getenv("FLAGSMITH_ENVIRONMENT_ID", ""),
     }
 
@@ -43,10 +52,16 @@ def target() -> Data:
 class Admin:
     def __init__(self, destination: Data) -> None:
         self.api = destination["api"]
-        self.features = f"projects/{destination['project']}/features/"
+        self.project = destination["project"]
         self.environment = destination["environment"]
         self.base = f"environments/{quote(self.environment, safe='')}"
         self.created_resources: dict[str, int] = {}
+
+    @property
+    def features(self) -> str:
+        if self.project is None:
+            raise ValueError("Set FLAGSMITH_PROJECT_ID.")
+        return f"projects/{self.project}/features/"
 
     @property
     def experiments(self) -> str:

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from flagsmith_admin import PROJECT, call, listing
+from flagsmith_admin import call, listing, project_argument
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shopfloor.config import PROMO_CONFIG
@@ -14,6 +14,7 @@ from shopfloor.config import PROMO_CONFIG
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    project_argument(parser)
     args = parser.parse_args()
     features = [
         {"name": "promo_config", "type": "STANDARD", "default_enabled": True,
@@ -30,7 +31,7 @@ def main():
         )
     ]
     for resource, definitions in (("features", features), ("segments", segments)):
-        path = f"projects/{PROJECT}/{resource}/"
+        path = f"projects/{args.project}/{resource}/"
         existing = {item["name"]: item for item in listing(path)}
         for definition in definitions:
             name = definition["name"]

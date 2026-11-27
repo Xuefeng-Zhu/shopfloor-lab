@@ -29,9 +29,9 @@ def get_experiment(id: int) -> Data:
     return tools.get_experiment(id, actor="mcp")
 
 
-@server.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+@server.tool(annotations=READ_ONLY)
 def experiment_results(id: int) -> Data:
-    """Request a warehouse results refresh and read the latest available snapshot."""
+    """Read the latest available warehouse results snapshot."""
     return tools.experiment_results(id, actor="mcp")
 
 

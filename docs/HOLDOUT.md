@@ -1,7 +1,7 @@
 # Complete Journey out-of-time holdout
 
 Run `.venv/bin/python -m calibrate.holdout` from the repository root. The
-script reads CSVs from `DUNNHUMBY_DIR` (default `/workspace/work/dunnhumby`),
+script reads CSVs from `DUNNHUMBY_DIR` (default `data/raw`),
 fits the baseline on DAY 1–355, and scores observed outcomes on DAY 356–711
 without refitting. It pools trips across three 14-day control runs
 (`spend50_save10`, seeds 7, 11, 23), each drawing 30,000 shoppers before

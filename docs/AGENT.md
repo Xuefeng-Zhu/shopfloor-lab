@@ -59,7 +59,7 @@ saved YAML.
 .venv/bin/python -m shopfloor agent watch --experiment ID
 ```
 
-Watch requests a warehouse refresh and reads the latest available results.
+Watch reads the latest available results. Add `--refresh` to request asynchronous warehouse processing.
 If results are pending, rerun watch after processing. If the directional
 gross-margin confidence bound falls below the allowed loss, watch proposes
 turning on `promo_kill_switch`. The operator reviews and applies that plan.
@@ -91,7 +91,7 @@ codex mcp add shopfloor -- .venv/bin/python -m shopfloor.agent.mcp_server
 ```
 
 Launch with the same Flagsmith environment variables as the CLI. MCP tools
-can browse flags, read or refresh results, rehearse and propose plans.
+can browse flags, read results, rehearse and propose plans.
 `approve_and_apply` requires the displayed hash and a human-entered copy
 through MCP form elicitation. If the client lacks elicitation support, use
 the terminal approval command.

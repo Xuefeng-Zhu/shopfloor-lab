@@ -171,10 +171,10 @@ def test_failed_create_audits_partial_writes_and_shows_cleanup_hint(monkeypatch)
 
 def test_watch_proposes_without_applying(monkeypatch):
     mock_http(monkeypatch, [
-        ("POST", "/experiments/42/results/refresh/", {}),
         ("GET", "/experiments/42/results/", {"hypothesis": "", "results": {"payload": {"metrics": [
-            {"metric_id": 955, "inference": {"bogo_half": {"ci_low": -0.02}}},
+            {"metric_id": 958, "inference": {"bogo_half": {"ci_low": -0.02}}},
         ]}}}),
+        ("GET", "/experiment-metrics/", smoke_metrics()),
     ])
     result = CliRunner().invoke(app, ["agent", "watch", "--experiment", "42"])
     assert result.exit_code == 0, result.output
@@ -296,7 +296,7 @@ def test_experiment_results_still_reads_during_refresh_cooldown(monkeypatch):
         return SimpleNamespace(status_code=200, content=b"{}", json=lambda: {"results": None})
 
     monkeypatch.setattr("shopfloor.agent.admin.requests.request", request)
-    assert tools.experiment_results(7) == {"results": None, "refresh_http_status": 429}
+    assert tools.experiment_results(7, refresh=True) == {"results": None, "refresh_http_status": 429}
     assert methods == ["POST", "GET"]
 
 

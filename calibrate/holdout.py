@@ -161,7 +161,7 @@ def run(directory):
 
 
 if __name__ == "__main__":
-    source = Path(os.environ.get("DUNNHUMBY_DIR", "/workspace/work/dunnhumby"))
+    source = Path(os.environ.get("DUNNHUMBY_DIR", "data/raw"))
     report = run(source)
     (ROOT / "data" / "holdout.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(table(report))

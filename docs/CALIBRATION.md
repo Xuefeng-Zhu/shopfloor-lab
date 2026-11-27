@@ -2,7 +2,7 @@
 
 From the repository root, run `.venv/bin/python calibrate/dunnhumby.py`.
 Set `DUNNHUMBY_DIR` to override the default input directory
-`/workspace/work/dunnhumby`. The script reads transaction, product, household
+`data/raw`. The script reads transaction, product, household
 demographic, campaign description, campaign targeting, and coupon redemption CSVs. It
 writes only aggregates to `data/calibration.json`. The simulator loads that
 file on startup and uses the original synthetic defaults when it is absent.

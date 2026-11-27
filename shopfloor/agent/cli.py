@@ -14,7 +14,7 @@ from ..config import MARGIN_TOLERANCE, VARIANT
 from ..rehearsal_config import parse_config
 from ..rehearse import directional_bounds
 from . import tools
-from .admin import METRIC_IDS
+from .admin import Admin, target
 from .ledger import Data, Plan, canonical
 from .llm import TEMPLATE, provider
 
@@ -162,7 +162,7 @@ def approve(
         typer.echo(json.dumps(result, indent=2))
 
 
-def margin_status(snapshot: Data) -> tuple[float, float] | None:
+def margin_status(snapshot: Data, metric_id: int) -> tuple[float, float] | None:
     hypothesis = snapshot.get("hypothesis", "")
     try:
         config = json.loads(hypothesis).get("rehearsal", {})
@@ -175,7 +175,7 @@ def margin_status(snapshot: Data) -> tuple[float, float] | None:
                      {"direction": "increase", "tolerance": MARGIN_TOLERANCE})
     payload = (snapshot.get("results") or {}).get("payload") or {}
     metric = next((row for row in payload.get("metrics", [])
-                   if row["metric_id"] == METRIC_IDS["gross_margin"]), {})
+                   if row["metric_id"] == metric_id), {})
     inference = (metric.get("inference") or {}).get(variant) or {}
     bound = (inference.get("ci_low") if guardrail["direction"] == "increase" else
              -inference["ci_high"] if inference.get("ci_high") is not None else None)
@@ -185,16 +185,17 @@ def margin_status(snapshot: Data) -> tuple[float, float] | None:
 
 
 @app.command()
-def watch(experiment: int = typer.Option(..., min=1)) -> None:
-    """Refresh an experiment and propose a kill switch when margin is at risk."""
+def watch(experiment: int = typer.Option(..., min=1), refresh: bool = False) -> None:
+    """Read an experiment and propose a kill switch when margin is at risk."""
     try:
-        snapshot = tools.experiment_results(experiment, actor="cli")
+        snapshot = tools.experiment_results(experiment, refresh=refresh, actor="cli")
         if snapshot.get("results") and "hypothesis" not in snapshot:
             experiment_data = tools.get_experiment(experiment, actor="cli")
             snapshot = {**snapshot, "hypothesis": experiment_data.get("hypothesis", "")}
-        status = margin_status(snapshot)
+        status = (margin_status(snapshot, Admin(target()).metric_id("gross_margin", "sum"))
+                  if snapshot.get("results") else None)
         if status is None:
-            typer.echo("Margin results are unavailable. Refresh is asynchronous. Try watch again later.")
+            typer.echo("Margin results are unavailable. Use --refresh to request asynchronous processing.")
             return
         bound, tolerance = status
         typer.echo(f"Experiment {experiment}: directional margin CI bound {bound:+.2%} "
