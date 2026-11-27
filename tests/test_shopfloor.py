@@ -48,17 +48,27 @@ def test_aa_revenue_and_power(aa):
     assert required_per_arm(aa.revenue, 0.03) > required_per_arm(aa.revenue, 0.06)
 
 
-def test_ab_readout_recovers_model_direction(tmp_path):
-    frame = simulate(3000, 14, LocalAssigner(), "ab", 7)
-    assert 0 < len(frame) < 3000
+@pytest.fixture(scope="module")
+def ab():
+    return simulate(c.RUN_SHOPPERS, c.RUN_DAYS, LocalAssigner(), "ab", 7)
+
+
+def test_large_ab_revenue_lift_stays_in_calibrated_band(ab):
+    revenue = ab.groupby("variant")["revenue"].mean()
+    assert 0.04 <= revenue[c.VARIANT] / revenue[c.CONTROL] - 1 <= 0.06
+
+
+def test_ab_readout_recovers_model_direction(ab, tmp_path):
+    frame = ab
+    assert 0 < len(frame) < c.RUN_SHOPPERS
     assert frame.shopper_id.is_unique
     assert (frame.loc[frame.visits == 0, ["revenue", "margin", "items"]] == 0).all().all()
-    means = frame.groupby("variant")[["revenue", "margin", "visits"]].mean()
-    assert (means.loc[c.VARIANT] > means.loc[c.CONTROL]).all()
-    folder = write_run(frame, 3000, 14, "ab", 7, "local", tmp_path)
+    folder = write_run(frame, c.RUN_SHOPPERS, c.RUN_DAYS, "ab", 7, "local", tmp_path)
     report = readout(folder)
-    assert report.count("higher (matches)") == 4
-    assert "Decision meets preregistered thresholds" in report
+    assert report.count("higher (matches)") == 3
+    assert "lower (matches)" in report
+    assert "Margin guardrail (1% tolerance) fail" in report
+    assert "Decision does not meet preregistered thresholds" in report
 
 
 def test_sample_ratio_mismatch():

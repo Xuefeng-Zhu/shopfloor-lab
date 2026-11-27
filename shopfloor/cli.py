@@ -28,7 +28,7 @@ class Mode(str, Enum):
 
 @app.command()
 def simulate(
-    shoppers: Annotated[int, typer.Option(min=1)] = 5000,
+    shoppers: Annotated[int, typer.Option(min=1)] = c.RUN_SHOPPERS,
     days: Annotated[int, typer.Option(min=1)] = c.RUN_DAYS,
     backend: Backend = Backend.local,
     mode: Mode = Mode.ab,

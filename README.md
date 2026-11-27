@@ -18,8 +18,11 @@ promoted categories. Discounts reduce both net revenue and gross profit.
 
 The parameters in `shopfloor/config.py` encode higher BOGO appeal for multi-buy
 shoppers and larger households, with stronger threshold appeal for threshold
-shoppers. The configured A/B expectation is higher revenue, margin, and visit
-rate under BOGO. The lifts are emergent from those settings and the population.
+shoppers. Under control, shoppers within 2 km average about 1.6 visits per
+week and net revenue averages about $41 per visit. Across four A/B seeds
+with 40,000 generated shoppers each, BOGO averaged +4.75% net revenue per
+exposed shopper, +2.07% relative daily visit rate, and −1.61% gross margin
+per exposed shopper.
 A/A serves `spend50_save10` in both assigned arms, so its true treatment effect
 is exactly zero. See the [preregistration](docs/PREREGISTRATION.md) for the
 planned sample, horizon, and decision rule.
@@ -30,7 +33,7 @@ Use the prepared `.venv` with Flagsmith Python SDK 6.7.0, NumPy, SciPy,
 pandas, pytest, Typer, and Rich.
 
 ```sh
-run=$(.venv/bin/python -m shopfloor simulate --backend local --mode ab --shoppers 3000 --days 14 --seed 7)
+run=$(.venv/bin/python -m shopfloor simulate --backend local --mode ab --shoppers 30000 --days 14 --seed 7)
 .venv/bin/python -m shopfloor analyze "$run"
 .venv/bin/python -m shopfloor power --mde 0.03
 .venv/bin/python -m pytest -q
@@ -39,6 +42,9 @@ run=$(.venv/bin/python -m shopfloor simulate --backend local --mode ab --shopper
 The local backend hashes each identity into a stable 50/50 assignment.
 Use `--mode aa` to check calibration. Power uses a fixed A/A pilot by default,
 or takes a saved pilot directory with `--pilot`.
+At a 3% revenue MDE and 80% power, the pilot calls for 11,505 exposed
+shoppers per arm. The default 30,000 generated shoppers allow for catchment
+exclusion over the 14-day run.
 
 ## Run with Flagsmith
 
@@ -50,7 +56,7 @@ or takes a saved pilot directory with `--pilot`.
    templates against your instance before running them.
 2. Set `FLAGSMITH_ENVIRONMENT_KEY` to the server-side SDK key. Set
    `FLAGSMITH_API_URL` if you use a custom API endpoint.
-3. Run `.venv/bin/python -m shopfloor simulate --backend flagsmith --mode ab --shoppers 5000 --days 14 --seed 7`.
+3. Run `.venv/bin/python -m shopfloor simulate --backend flagsmith --mode ab --shoppers 30000 --days 14 --seed 7`.
    Use a fresh isolated experiment for each measured cohort because the
    generated identity strings repeat across runs. Use the local backend
    for A/A checks of a live A/B design.

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .config import CATEGORIES
+from .config import CATEGORIES, VISIT_HABIT_MEAN, VISIT_HABIT_SD
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,7 @@ def population(size: int, rng: np.random.Generator) -> list[Shopper]:
             price_sensitivity=float(rng.lognormal(0.20 - 0.30 * income, 0.28)),
             deal_proneness=float(rng.beta(3, 2)),
             deal_type="threshold" if rng.random() < 0.47 else "multibuy",
-            visit_habit=float(rng.normal(-1.7, 0.65)),
+            visit_habit=float(rng.normal(VISIT_HABIT_MEAN, VISIT_HABIT_SD)),
             affinities=tuple(rng.normal(0, 0.85, len(CATEGORIES))),
         ))
     return shoppers
