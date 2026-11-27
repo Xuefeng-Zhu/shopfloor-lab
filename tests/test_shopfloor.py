@@ -48,12 +48,22 @@ def test_aa_revenue_and_power(aa):
     assert required_per_arm(aa.revenue, 0.03) > required_per_arm(aa.revenue, 0.06)
 
 
+@pytest.mark.skipif(c.CALIBRATION is None, reason="Complete Journey calibration is absent")
+def test_calibrated_control_matches_complete_journey(aa):
+    targets = c.CALIBRATION["targets"]
+    visits = aa.visits.sum()
+    assert aa.visits.mean() / 2 == pytest.approx(targets["trips_per_week"], rel=0.15)
+    assert aa["items"].sum() / visits == pytest.approx(targets["items_per_trip"], rel=0.15)
+    assert aa.revenue.sum() / visits == pytest.approx(targets["spend_per_trip"]["mean"], rel=0.15)
+
+
 @pytest.fixture(scope="module")
 def ab():
     return simulate(c.RUN_SHOPPERS, c.RUN_DAYS, LocalAssigner(), "ab", 7)
 
 
-def test_large_ab_revenue_lift_stays_in_calibrated_band(ab):
+@pytest.mark.skipif(c.CALIBRATION is not None, reason="Revenue band was fitted to the synthetic baseline")
+def test_uncalibrated_ab_revenue_lift_stays_in_synthetic_band(ab):
     revenue = ab.groupby("variant")["revenue"].mean()
     assert 0.04 <= revenue[c.VARIANT] / revenue[c.CONTROL] - 1 <= 0.06
 
@@ -65,7 +75,12 @@ def test_ab_readout_recovers_model_direction(ab, tmp_path):
     assert (frame.loc[frame.visits == 0, ["revenue", "margin", "items"]] == 0).all().all()
     folder = write_run(frame, c.RUN_SHOPPERS, c.RUN_DAYS, "ab", 7, "local", tmp_path)
     report = readout(folder)
-    assert report.count("higher (matches)") == 3
+    revenue = frame.groupby("variant").revenue.mean()
+    revenue_match = "matches" if revenue[c.VARIANT] > revenue[c.CONTROL] else "differs"
+    assert next(line for line in report.splitlines() if line.startswith("revenue ")).endswith(
+        f"higher ({revenue_match})"
+    )
+    assert report.count("higher (matches)") == (3 if revenue_match == "matches" else 2)
     assert "lower (matches)" in report
     assert "Margin guardrail (1% tolerance) fail" in report
     assert "Decision does not meet preregistered thresholds" in report

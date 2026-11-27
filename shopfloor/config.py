@@ -1,5 +1,8 @@
 """Parameters of the synthetic store and its preregistered experiment."""
 
+import json
+from pathlib import Path
+
 CONTROL = "spend50_save10"
 VARIANT = "bogo_half"
 FEATURE = "weekly_promo"
@@ -43,3 +46,25 @@ CATEGORIES = (
     ("personal care", 5, 16, 0.40, False),
     ("frozen", 4, 13, 0.35, True),
 )
+
+CALIBRATION_PATH = Path(__file__).resolve().parents[1] / "data" / "calibration.json"
+CALIBRATION = json.loads(CALIBRATION_PATH.read_text()) if CALIBRATION_PATH.is_file() else None
+DEAL_PRONENESS_BETA = (3, 2)
+HOUSEHOLD_SIZE_PROBABILITIES = (0.22, 0.32, 0.20, 0.17, 0.09)
+BASELINE_AFFINITIES = (0,) * len(CATEGORIES)
+
+if CALIBRATION is not None:
+    VISIT_HABIT_MEAN = CALIBRATION["visit_habit_mean"]
+    VISIT_HABIT_SD = CALIBRATION["visit_habit_sd"]
+    DAY_EFFECTS = tuple(CALIBRATION["day_effects"])
+    BASE_ITEMS = CALIBRATION["base_items"]
+    ITEMS_PER_PERSON = CALIBRATION["items_per_person"]
+    HOUSEHOLD_SIZE_PROBABILITIES = tuple(CALIBRATION["household_size_probabilities"])
+    DEAL_PRONENESS_BETA = tuple(CALIBRATION["deal_proneness_beta"])
+    fitted_categories = CALIBRATION["categories"]
+    BASELINE_AFFINITIES = tuple(fitted_categories[name]["affinity"] for name, *_ in CATEGORIES)
+    CATEGORIES = tuple(
+        (name, fitted_categories[name]["unit_price_p10"],
+         fitted_categories[name]["unit_price_p90"], margin, eligible)
+        for name, _, _, margin, eligible in CATEGORIES
+    )

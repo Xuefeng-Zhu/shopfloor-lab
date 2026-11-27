@@ -13,6 +13,14 @@ LOW, HIGH, MARGIN, PROMOTED = (np.array(column) for column in zip(
 ))
 
 
+if c.CALIBRATION is not None:
+    PRICE_QUANTILES = np.array(c.CALIBRATION["unit_price_quantiles"])
+    CATEGORY_UNIT_PRICES = tuple(
+        np.array(c.CALIBRATION["categories"][name]["unit_prices"])
+        for name, *_ in c.CATEGORIES
+    )
+
+
 @dataclass(frozen=True)
 class Basket:
     gross: float
@@ -20,6 +28,7 @@ class Basket:
     revenue: float
     margin: float
     items: int
+    category_gross: tuple[float, ...] = ()
 
 
 def visit_probability(shopper: Shopper, promo: str, day: int,
@@ -46,7 +55,14 @@ def padding_probability(gross: float, proneness: float) -> float:
 
 def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Basket:
     count = rng.poisson(c.BASE_ITEMS + c.ITEMS_PER_PERSON * shopper.household_size)
-    prices = np.round(rng.uniform(LOW, HIGH), 2)
+    if c.CALIBRATION is None:
+        prices = rng.uniform(LOW, HIGH)
+    else:
+        prices = np.array([
+            np.interp(draw, PRICE_QUANTILES, unit_prices)
+            for draw, unit_prices in zip(rng.random(len(LOW)), CATEGORY_UNIT_PRICES)
+        ])
+    prices = np.round(prices, 2)
     utilities = np.asarray(shopper.affinities) + (
         c.CATEGORY_PRICE_COEFFICIENT * shopper.price_sensitivity * prices
     )
@@ -76,4 +92,4 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
     gross = round(float(quantities @ prices), 2)
     return Basket(gross, discount, round(gross - discount, 2),
                   round(float(quantities @ (prices * MARGIN)) - discount, 2),
-                  int(quantities.sum()))
+                  int(quantities.sum()), tuple(quantities * prices))
