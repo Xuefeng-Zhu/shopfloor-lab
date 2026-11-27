@@ -1,0 +1,1859 @@
+{
+ "model": "cloudflare:clef-flash",
+ "api": "https://api.cloudflare.com/client/v4",
+ "visit": [
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.336
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.6365
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.6181
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.4045
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.3982
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.496
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2832
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.5404
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.6062
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3551
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.4713
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.6981
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2165
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.2615
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.5543
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2461
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2475
+  },
+  {
+   "deal": "threshold",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.6389
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.4302
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.4993
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.6686
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.224
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.5407
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.654
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.4032
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.6572
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.6815
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3366
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.5752
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.6931
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2975
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.2649
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.7543
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2413
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.603
+  },
+  {
+   "deal": "threshold",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.6286
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3929
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.5714
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.674
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.3645
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.4646
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.6293
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2945
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.4583
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.5895
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3332
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.5358
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.7523
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.3131
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.457
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.6691
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.257
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.5331
+  },
+  {
+   "deal": "threshold",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.75
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.454
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.2714
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.7789
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2508
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.3201
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.7462
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2781
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2213
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.809
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.2433
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.1917
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.8239
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2724
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.1518
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.7664
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.1691
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.1765
+  },
+  {
+   "deal": "multibuy",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.8128
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3756
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.4033
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.8025
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.322
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.4461
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.7549
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2481
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.5515
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.8047
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.1981
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.1505
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.849
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2088
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.2381
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.8455
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2006
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2552
+  },
+  {
+   "deal": "multibuy",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.8357
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3277
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.649
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.8231
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.181
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.3683
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.8184
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.3351
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.3785
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.812
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.2931
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.5043
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.845
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2568
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.2441
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.8126
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2397
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2885
+  },
+  {
+   "deal": "multibuy",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.8458
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3708
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.5749
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.3421
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.496
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.5059
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.3891
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.4636
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.4978
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.4295
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3665
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.2204
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.3258
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.281
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.1387
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.2041
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.2918
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.1307
+  },
+  {
+   "deal": "neutral",
+   "hh": 1,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.2217
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.4422
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.4412
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.3176
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.3578
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.1832
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.2821
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.3896
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2846
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.2815
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.2742
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.2012
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.2697
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.2769
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.2284
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.2153
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.3169
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.2769
+  },
+  {
+   "deal": "neutral",
+   "hh": 2,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.2327
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3936
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.2777
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.34
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.4387
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.3748
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.4696
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.498
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.5388
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "low",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.3732
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "none",
+   "p": 0.3799
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "spend50_save10",
+   "p": 0.2857
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 1,
+   "promo": "bogo_half",
+   "p": 0.2827
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "none",
+   "p": 0.3029
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "spend50_save10",
+   "p": 0.3403
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 3,
+   "promo": "bogo_half",
+   "p": 0.3024
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "none",
+   "p": 0.246
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "spend50_save10",
+   "p": 0.1266
+  },
+  {
+   "deal": "neutral",
+   "hh": 4,
+   "sens": "high",
+   "dist": 6,
+   "promo": "bogo_half",
+   "p": 0.3643
+  }
+ ],
+ "padding": [
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.8689
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.8839
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.8968
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.8996
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.6332
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.8125
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.7507
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.8423
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.7025
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.7484
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.6003
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.8332
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.3102
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.2348
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.369
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.58
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.0894
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.2636
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.2006
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.426
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "basket": 36.5,
+   "gap": 13.5,
+   "p": 0.0621
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "basket": 40.5,
+   "gap": 9.5,
+   "p": 0.1026
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "basket": 44.5,
+   "gap": 5.5,
+   "p": 0.1276
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "basket": 47.5,
+   "gap": 2.5,
+   "p": 0.2597
+  }
+ ],
+ "bogo": [
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.4324
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.2205
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.3125
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.31
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.6382
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.3113
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.6517
+  },
+  {
+   "deal": "threshold",
+   "sens": "low",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.7347
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.2233
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.2029
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.1853
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.2118
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.5199
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.2875
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.3161
+  },
+  {
+   "deal": "threshold",
+   "sens": "high",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.5794
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.8408
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.7624
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.7789
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.7504
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.8474
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.8202
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.8314
+  },
+  {
+   "deal": "multibuy",
+   "sens": "low",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.824
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.6913
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.7358
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.4831
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.6506
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.7404
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.7685
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.7985
+  },
+  {
+   "deal": "multibuy",
+   "sens": "high",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.7044
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.1077
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.183
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.1194
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.1147
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.1795
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.163
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.17
+  },
+  {
+   "deal": "neutral",
+   "sens": "low",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.1422
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 1,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.1042
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 1,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.127
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 1,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.1355
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 1,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.0729
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 4,
+   "category": "dairy",
+   "price": 4.49,
+   "p": 0.1071
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 4,
+   "category": "snacks",
+   "price": 5.99,
+   "p": 0.187
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 4,
+   "category": "beverages",
+   "price": 7.99,
+   "p": 0.2088
+  },
+  {
+   "deal": "neutral",
+   "sens": "high",
+   "hh": 4,
+   "category": "frozen",
+   "price": 8.49,
+   "p": 0.1215
+  }
+ ],
+ "seconds": 10.8
+}
