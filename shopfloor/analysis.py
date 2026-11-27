@@ -31,6 +31,7 @@ def bootstrap_difference(control: np.ndarray, variant: np.ndarray,
 def readout(path: Path) -> str:
     metadata = json.loads((path / "summary.json").read_text())
     frame = pd.read_csv(path / "shoppers.csv")
+    frame["visit_occurrence"] = frame["visits"] > 0
     frame["visit_rate"] = frame["visits"] / metadata["days"]
     groups = [frame[frame["variant"] == arm] for arm in (c.CONTROL, c.VARIANT)]
     counts = tuple(map(len, groups))
@@ -44,12 +45,13 @@ def readout(path: Path) -> str:
         f"{'Metric':<18} {'Control':>10} {'Variant':>10} {'Lift':>10}   Model comparison",
     ]
     relative = {}
-    for metric in ("revenue", "margin", "visit_rate"):
+    for metric in ("revenue", "margin", "visit_rate", "visit_occurrence"):
         baseline, treatment = (group[metric].mean() for group in groups)
         difference = treatment - baseline
         lift = difference / baseline if baseline else np.nan
         relative[metric] = lift
-        direction = metadata["expected_directions"][metric]
+        directions = metadata["expected_directions"]
+        direction = directions.get(metric, directions["visit_rate"])
         expected = {1: "higher", -1: "lower", 0: "equal"}[direction]
         comparison = (("matches" if np.sign(difference) == direction else "differs")
                       if direction else "sampling variation expected")

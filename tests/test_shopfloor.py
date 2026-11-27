@@ -57,7 +57,7 @@ def test_ab_readout_recovers_model_direction(tmp_path):
     assert (means.loc[c.VARIANT] > means.loc[c.CONTROL]).all()
     folder = write_run(frame, 3000, 14, "ab", 7, "local", tmp_path)
     report = readout(folder)
-    assert report.count("higher (matches)") == 3
+    assert report.count("higher (matches)") == 4
     assert "Decision meets preregistered thresholds" in report
 
 

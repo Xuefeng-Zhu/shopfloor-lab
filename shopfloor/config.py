@@ -10,7 +10,7 @@ REVENUE_MDE = 0.03
 MARGIN_TOLERANCE = 0.01
 ALPHA = 0.05
 POWER = 0.80
-EXPECTED_DIRECTIONS = {"revenue": 1, "margin": 1, "visit_rate": 1}
+EXPECTED_DIRECTIONS = {"revenue": 1, "margin": 1, "visit_rate": 1, "visit_occurrence": 1}
 
 DISTANCE_COEFFICIENT = -0.20
 VISIT_PRICE_COEFFICIENT = -0.65
