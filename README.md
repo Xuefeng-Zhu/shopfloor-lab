@@ -10,13 +10,15 @@ in the model. They provide no evidence about real shoppers.
 A seeded population varies in distance, household size, income, price
 sensitivity, deal preferences, habit, and category affinity. Daily visit
 probability comes from a binary logit with distance, prices, weekday,
-weather, promotion appeal, and individual noise. On a visit, a Poisson draw
-sets the initial item count and a multinomial logit assigns items to eight
-categories based on affinity and price. Threshold shoppers can add items
+weather, promotion appeal, and individual noise. With Complete Journey
+calibration, a persistent lognormal household multiplier and a per-trip
+negative binomial draw set the initial item count. A multinomial logit
+assigns items to eight categories based on household affinity and price.
+The synthetic defaults use a Poisson basket count. Threshold shoppers can add items
 within $12 of the $50 cutoff. Multi-buy shoppers may add units in the
 promoted categories. Discounts reduce both net revenue and gross profit.
 
-The parameters in `shopfloor/config.py` encode higher BOGO appeal for multi-buy
+The original synthetic parameters in `shopfloor/config.py` encode higher BOGO appeal for multi-buy
 shoppers and larger households, with stronger threshold appeal for threshold
 shoppers. Under control, shoppers within 2 km average about 1.6 visits per
 week and net revenue averages about $41 per visit. Across four A/B seeds

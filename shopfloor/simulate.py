@@ -21,9 +21,10 @@ def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
              on_visit: Callable[[str, int, Basket], None] | None = None) -> pd.DataFrame:
     if shoppers < 1 or days < 1 or mode not in ("aa", "ab"):
         raise ValueError("Use positive shoppers and days and mode aa or ab.")
-    population_seed, visit_seed, basket_seed = np.random.SeedSequence(seed).spawn(3)
+    population_seed, visit_seed, basket_seed, weather_seed = np.random.SeedSequence(seed).spawn(4)
     visits_rng = np.random.default_rng(visit_seed)
     baskets_rng = np.random.default_rng(basket_seed)
+    weather_rng = np.random.default_rng(weather_seed)
     try:
         cohort = [
             shopper for shopper in population(shoppers, np.random.default_rng(population_seed))
@@ -33,7 +34,11 @@ def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
                 for shopper in cohort]
         promotions = [row[1] if mode == "ab" else c.CONTROL for row in rows]
         for day in range(days):
-            weather = visits_rng.normal(0, c.WEATHER_SD)
+            if c.CALIBRATION is None:
+                weather = visits_rng.normal(0, c.WEATHER_SD)
+            elif day % 7 == 0:
+                # A common weekly shock preserves the weekday profile in short runs.
+                weather = weather_rng.normal(0, c.WEEKLY_WEATHER_SD)
             noise = visits_rng.normal(0, c.VISIT_NOISE_SD, len(cohort))
             draws = visits_rng.random(len(cohort))
             for shopper, row, promo, shock, draw in zip(cohort, rows, promotions, noise, draws):

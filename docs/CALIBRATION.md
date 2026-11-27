@@ -15,18 +15,20 @@ file on startup and uses the original synthetic defaults when it is absent.
   per-household probability has mean 11.98%, median 9.42%, and p10–p90 of
   2.25%–25.18%. The basket count including multiple trips on the same day gives
   0.988 baskets per household per week.
-- **Visit utility.** The fitted Normal habit has mean −1.301 and SD 0.974.
-  The SD subtracts the modeled variance of persistent non-habit utility from
-  the empirical logit variance. The intercept matches the mean visit
-  probability after averaging over the catchment cohort's distance, price
-  sensitivity and control-offer utility, plus weather, daily noise and
-  weekday effects. Centered log-odds effects in `DAY % 7` order are
-  −0.052, −0.072, −0.075, −0.041, +0.109, +0.135, −0.005.
-- **Basket size.** A Poisson model with an identity link gives 11.428 base
-  units plus 1.473 units per household member. The fit uses baskets linked to
-  the 801 households with demographic records, with `5+` encoded as 5.
-  Simulated household sizes use the distribution of those same records
-  (31.84%, 39.70%, 13.61%, 6.62%, 8.24% in size order).
+- **Visit utility.** The fitted Normal habit has mean -1.288 and SD
+  0.974. The SD subtracts the modeled variance of persistent
+  non-habit utility from the empirical logit variance. The weekday fit
+  inverts marginal visit probabilities after allowing for shopper
+  heterogeneity and shocks. Centered effects in `DAY % 7` order are
+  -0.059, -0.082, -0.085, -0.047, +0.124, +0.154, -0.006. Weather is shared
+  within each week and individual noise varies daily.
+- **Basket size.** The mean is 10.084 base units plus 1.473 per
+  household member. The slope uses baskets linked to the 801 households
+  with demographics, with `5+` encoded as 5. The intercept matches the
+  overall mean basket size. Counts above one have a mean-one household
+  lognormal multiplier (log SD 0.556) and a trip-level negative
+  binomial with variance `mean + 0.979 × mean²`. The household
+  fit removes the within-household sampling variance of the observed means.
 - **Trip spend and deal proneness.** A trip is a household and basket ID.
   Items sum quantities and spend sums recorded sales value on qualifying
   lines. Mean spend is $29.39, median $15.76, p10 $2.50 and p90 $74.26.
@@ -38,11 +40,14 @@ file on startup and uses the original synthetic defaults when it is absent.
   miscellaneous transaction lines are excluded. Grocery products outside
   the eight categories contribute to trip totals, with category spend
   shares normalized over mapped products. Mapped products account for
-  59.1% of qualifying spend. Mean category affinity is the natural log of
-  spend share. Unit prices use `(SALES_VALUE - RETAIL_DISC) / QUANTITY`,
-  weighted by units sold. The simulator interpolates the empirical
-  quantiles with endpoints clipped to the 1st and 99th percentiles. The
-  simulator uses its configured margins and category promo eligibility.
+  59.1% of qualifying spend. The fitted log-affinity intercepts and persistent
+  log-affinity SD of 0.642 target aggregate category spend shares and the
+  sum of cross-household share variances. Unit prices start from
+  `(SALES_VALUE - RETAIL_DISC) / QUANTITY`, weighted by units sold. The
+  simulator interpolates those quantiles, with endpoints clipped to the
+  1st and 99th percentiles. A common price multiplier of 1.1225 matches
+  mean basket spend in the fit, allowing for the expected threshold
+  discount. Margins and promo eligibility use the configured category rules.
 - **Threshold diagnostic.** The JSON records one-dollar bins from $0 to $60.
   Each bin count is divided by the count of all qualifying trips, including
   trips above $60. The bins immediately below and above $50 contain 0.469%
@@ -90,13 +95,17 @@ Across transaction lines, 24.4203% of lines with `RETAIL_DISC < 0` had
 adding a unit. The fit weights the Clef-flash scores by the shopper's BOGO
 visit probability and the probability of exactly one unit in each eligible
 category. The latter averages 16 price draws per shopper and uses the
-Poisson probability implied by the calibrated basket model. The resulting
-`MULTIBUY_UPTAKE_SCALE = 0.145404` yields 8.0130% expected uptake per
+singleton probability from the required first item and the thinned
+negative binomial count of additional items. The resulting
+`MULTIBUY_UPTAKE_SCALE = 0.144925` yields 8.0130% expected uptake per
 eligible opportunity.
 
-## Control comparison
+The [holdout](HOLDOUT.md) compares the original and revised control models
+on later baskets, using the same seeds and an early-period calibration.
 
-The historical control run used `SHOPFLOOR_BEHAVIOUR=none` and local
+## Historical Poisson control comparison
+
+The original Poisson model control run used `SHOPFLOOR_BEHAVIOUR=none` and local
 assignment in A/A mode. Both arms received the threshold promotion for 14
 days. The seed-7 run drew 30,000 shoppers, with 26,865 inside the catchment. The data column uses household shopping days for the
 visit rate and basket-level totals for the item and spend averages.

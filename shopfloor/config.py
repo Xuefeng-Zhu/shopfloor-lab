@@ -22,6 +22,7 @@ DISTANCE_COEFFICIENT = -0.20
 VISIT_PRICE_COEFFICIENT = -0.65
 DAY_EFFECTS = (-0.20, -0.25, -0.15, 0.0, 0.18, 0.46, 0.28)
 WEATHER_SD = 0.23
+WEEKLY_WEATHER_SD = WEATHER_SD / 7**0.5
 VISIT_NOISE_SD = 0.24
 THRESHOLD_APPEAL = 0.52
 MULTIBUY_APPEAL = 0.53
@@ -51,6 +52,9 @@ CALIBRATION_PATH = Path(__file__).resolve().parents[1] / "data" / "calibration.j
 CALIBRATION = json.loads(CALIBRATION_PATH.read_text()) if CALIBRATION_PATH.is_file() else None
 DEAL_PRONENESS_BETA = (3, 2)
 HOUSEHOLD_SIZE_PROBABILITIES = (0.22, 0.32, 0.20, 0.17, 0.09)
+BASKET_SCALE_LOG_SD = 0.0
+BASKET_OVERDISPERSION = None
+CATEGORY_AFFINITY_LOG_SD = 0.85
 BASELINE_AFFINITIES = (0,) * len(CATEGORIES)
 
 if CALIBRATION is not None:
@@ -61,6 +65,9 @@ if CALIBRATION is not None:
     ITEMS_PER_PERSON = CALIBRATION["items_per_person"]
     HOUSEHOLD_SIZE_PROBABILITIES = tuple(CALIBRATION["household_size_probabilities"])
     DEAL_PRONENESS_BETA = tuple(CALIBRATION["deal_proneness_beta"])
+    BASKET_SCALE_LOG_SD = CALIBRATION.get("basket_scale_log_sd", BASKET_SCALE_LOG_SD)
+    BASKET_OVERDISPERSION = CALIBRATION.get("basket_overdispersion", BASKET_OVERDISPERSION)
+    CATEGORY_AFFINITY_LOG_SD = CALIBRATION.get("category_affinity_log_sd", CATEGORY_AFFINITY_LOG_SD)
     fitted_categories = CALIBRATION["categories"]
     BASELINE_AFFINITIES = tuple(fitted_categories[name]["affinity"] for name, *_ in CATEGORIES)
     CATEGORIES = tuple(

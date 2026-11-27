@@ -1,13 +1,14 @@
 """Generate repeatable synthetic shopper identities and preferences."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.optimize import brentq
 from scipy.special import ndtr
 
 from .config import (
-    BASELINE_AFFINITIES, DEAL_PRONENESS_BETA, HOUSEHOLD_SIZE_PROBABILITIES,
+    BASELINE_AFFINITIES, BASKET_SCALE_LOG_SD, CATEGORY_AFFINITY_LOG_SD,
+    DEAL_PRONENESS_BETA, HOUSEHOLD_SIZE_PROBABILITIES,
     VISIT_HABIT_MEAN, VISIT_HABIT_SD,
 )
 
@@ -36,13 +37,15 @@ class Shopper:
     deal_type: str
     visit_habit: float
     affinities: tuple[float, ...]
+    basket_scale: float = 1.0
 
 
 def population(size: int, rng: np.random.Generator, *,
                deal_beta: tuple[float, float] = DEAL_PRONENESS_BETA,
                size_probabilities=HOUSEHOLD_SIZE_PROBABILITIES,
                habit_mean=VISIT_HABIT_MEAN, habit_sd=VISIT_HABIT_SD,
-               affinities=BASELINE_AFFINITIES) -> list[Shopper]:
+               affinities=BASELINE_AFFINITIES, affinity_log_sd=CATEGORY_AFFINITY_LOG_SD,
+               basket_scale_log_sd=BASKET_SCALE_LOG_SD) -> list[Shopper]:
     shoppers = []
     for index in range(1, size + 1):
         income = int(rng.choice(3, p=INCOME_PROBABILITIES))
@@ -57,6 +60,10 @@ def population(size: int, rng: np.random.Generator, *,
             deal_proneness=float(rng.beta(*deal_beta)),
             deal_type="threshold" if rng.random() < 0.47 else "multibuy",
             visit_habit=float(rng.normal(habit_mean, habit_sd)),
-            affinities=tuple(rng.normal(affinities, 0.85)),
+            affinities=tuple(rng.normal(affinities, affinity_log_sd)),
         ))
+    if basket_scale_log_sd:
+        scales = rng.lognormal(-0.5 * basket_scale_log_sd ** 2, basket_scale_log_sd, size)
+        shoppers = [replace(shopper, basket_scale=float(scale))
+                    for shopper, scale in zip(shoppers, scales)]
     return shoppers

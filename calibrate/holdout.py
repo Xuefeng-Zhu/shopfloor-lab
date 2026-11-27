@@ -41,6 +41,8 @@ def simulate_control(fit):
         "size_probabilities": fit["household_size_probabilities"],
         "habit_mean": fit["visit_habit_mean"],
         "habit_sd": fit["visit_habit_sd"],
+        "basket_scale_log_sd": fit["basket_scale_log_sd"],
+        "affinity_log_sd": fit["category_affinity_log_sd"],
         "affinities": [fit["categories"][name]["affinity"] for name in names],
     }
     visits = []
@@ -57,7 +59,8 @@ def simulate_control(fit):
     # assumed by fit_visits. The simulator retains its usual random streams.
     with (
         patch.multiple(c, CALIBRATION=fit, DAY_EFFECTS=fit["day_effects"],
-                       BASE_ITEMS=fit["base_items"], ITEMS_PER_PERSON=fit["items_per_person"]),
+                       BASE_ITEMS=fit["base_items"], ITEMS_PER_PERSON=fit["items_per_person"],
+                       BASKET_OVERDISPERSION=fit["basket_overdispersion"]),
         patch.object(choice, "PRICE_QUANTILES", np.array(fit["unit_price_quantiles"]), create=True),
         patch.object(choice, "CATEGORY_UNIT_PRICES", tuple(
             np.array(fit["categories"][name]["unit_prices"]) for name in names

@@ -80,13 +80,14 @@ def test_ab_readout_recovers_model_direction(ab, tmp_path):
     assert (frame.loc[frame.visits == 0, ["revenue", "margin", "items"]] == 0).all().all()
     folder = write_run(frame, c.RUN_SHOPPERS, c.RUN_DAYS, "ab", 7, "local", tmp_path)
     report = readout(folder)
-    revenue = frame.groupby("variant").revenue.mean()
-    revenue_match = "matches" if revenue[c.VARIANT] > revenue[c.CONTROL] else "differs"
-    assert next(line for line in report.splitlines() if line.startswith("revenue ")).endswith(
-        f"higher ({revenue_match})"
-    )
-    assert report.count("higher (matches)") == (3 if revenue_match == "matches" else 2)
-    assert "lower (matches)" in report
+    means = frame.assign(visit_rate=frame.visits / c.RUN_DAYS,
+                         visit_occurrence=frame.visits > 0).groupby("variant").mean(numeric_only=True)
+    for metric, direction in c.EXPECTED_DIRECTIONS.items():
+        difference = means.loc[c.VARIANT, metric] - means.loc[c.CONTROL, metric]
+        expected = "higher" if direction > 0 else "lower"
+        comparison = "matches" if difference * direction > 0 else "differs"
+        line = next(line for line in report.splitlines() if line.startswith(f"{metric} "))
+        assert line.endswith(f"{expected} ({comparison})")
     assert "Margin guardrail (1% tolerance) fail" in report
     assert "Decision does not meet preregistered thresholds" in report
 

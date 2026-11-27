@@ -66,7 +66,17 @@ def category_probabilities(affinities, price_sensitivity, prices):
 
 
 def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Basket:
-    count = rng.poisson(c.BASE_ITEMS + c.ITEMS_PER_PERSON * shopper.household_size)
+    mean = c.BASE_ITEMS + c.ITEMS_PER_PERSON * shopper.household_size
+    if c.BASKET_OVERDISPERSION is not None:
+        # Apply the mean-one household factor to units beyond the required first unit.
+        extra = (mean - 1) * shopper.basket_scale
+        if c.BASKET_OVERDISPERSION:
+            shape = 1 / c.BASKET_OVERDISPERSION
+            count = 1 + rng.negative_binomial(shape, shape / (shape + extra))
+        else:
+            count = 1 + rng.poisson(extra)
+    else:
+        count = rng.poisson(mean)
     if c.CALIBRATION is None:
         prices = rng.uniform(LOW, HIGH)
     else:
