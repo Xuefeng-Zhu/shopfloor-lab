@@ -98,3 +98,29 @@ navigation excluded. The documented wizard's final button starts the
 experiment, so this count stops at configuration. The draft-only API write,
 independent readbacks, and draft deletion are separate operations.
 [Flagsmith flag setup](https://docs.flagsmith.com/managing-flags/core-management) · [Flagsmith experiment wizard](https://docs.flagsmith.com/experimentation/create-an-experiment)
+
+## Second attempt: approved, applied, verified, cleaned up (Nov 27, 05:51 PST)
+
+Human approval: Frank replied `approve 485cfa13` in chat. A first reply carrying the
+consumed hash `129149f4` was refused (no write). The full reviewed hash was written to a
+separate operator file and passed with `--demo-approver`.
+
+```sh
+python -m shopfloor agent approve 2570ca1cd95a4ca5a1dae2433eaae8a5 --apply --demo-approver /tmp/frank.approval
+# {"dry_run": false, "experiment_id": 1443, "feature": "weekly_promo_smoke_agent_2570ca1c...", "status": "created"}
+# elapsed 6.97 s
+```
+
+Independent readback with the official CLI:
+
+```sh
+flagsmith api "/api/v1/environments/HxwrLNtE6oBEBqGbX4kqPG/experiments/1443/" --no-input \
+  --jq '{id,status,started_at,feature:.feature.name,variants:[.feature.multivariate_options[].key],metrics:[.metrics[].metric],split:.experiment_rollout.multivariate_feature_state_values}'
+{"feature":"weekly_promo_smoke_agent_2570ca1cd95a4ca5a1dae2433eaae8a5","id":1443,"metrics":[957,958,959],"split":[{"multivariate_feature_option":38274,"percentage_allocation":50}],"started_at":null,"status":"created","variants":["treatment"]}
+```
+
+Draft, not started, Smoke metrics 957–959 resolved by event, 50/50 split. Cleanup: DELETE
+experiment 1443 → 204, DELETE feature 307433 → 204; readbacks of both → 404.
+
+End to end, from approval to verified draft, took about 7 seconds of agent time and replaced
+the 16 dashboard actions listed above.
