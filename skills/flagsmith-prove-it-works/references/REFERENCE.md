@@ -26,15 +26,30 @@ Omit `--input` for bodiless requests.
 | GET `experiments/ID/results/` | Use the helper's projection. |
 | POST `experiments/ID/complete/` | Use `{"rollout_decision":"variant","rollout_variant":OPTION_ID}` or `{"rollout_decision":"control"}`. |
 
-For a new flag use `flagsmith feature create FLAG --value CONTROL --variants
-'[{"key":"VARIANT","value":"VALUE","weight":0}]' --no-input --json --jq '{id,name,type}'`.
-Read `/api/v1/projects/PROJECT/features/FEATURE/mv-options/` and project option
-IDs, keys and values. CLI v2.0.0 may create a null key. On a new unused option,
-a full PUT to `.../mv-options/OPTION/` with `feature`, `type:"unicode"`,
-`key`, `string_value` and `default_percentage_allocation:0` can set the key.
-Verify the key before starting. Read allocation with `flagsmith flag get FLAG
---no-input --json --jq '{enabled,value,variants,segment_overrides,identity_overrides}'`.
-Project individual override IDs or counts when the arrays are large.
+Create a disabled project-scoped flag with a `create-feature` approval.
+
+```json
+{"name":"checkout_banner","type":"MULTIVARIATE","initial_value":"none","default_enabled":false}
+```
+
+Use its returned ID as `feature` in a separately approved `create-variant` plan.
+The dedicated `mv-options/` POST accepts the key at option creation. The nested
+feature creation serializer treats the option key as read-only.
+
+```json
+{"feature":123,"type":"unicode","string_value":"free_shipping_banner","key":"free_shipping_banner","default_percentage_allocation":0}
+```
+
+Read `/api/v1/projects/PROJECT/features/FEATURE/mv-options/` and verify the
+key, value, and weight. Read allocation with `flagsmith flag get FLAG --no-input
+--json --jq '{enabled,value,variants,segment_overrides,identity_overrides}'`.
+
+For `archive`, pass the experiment ID and a payload with
+`multivariate_feature_state_values`. List each current base environment option
+in state order with `multivariate_feature_option` and `percentage_allocation`.
+Use 100 for the shipped option if a variant won and 0 for every other option.
+The helper verifies the completed decision, options, and base environment state
+before applying those exact allocations.
 
 Example draft body. Project only `{id,status}` from create.
 
@@ -76,7 +91,3 @@ Example draft body. Project only `{id,status}` from create.
   --guardrail 958:increase:.01 --guardrail 959:increase:.01 --min-exposures 2000
   --srm-alpha .01`. Set thresholds and the analysis horizon before starting.
   A hold calls for review. It does not automatically choose a winner.
-
-The hash scripts check exact plan-file bytes. The agent must obtain the approval
-from the human and verify the payload and destination against the approved plan.
-The Smoke demo explicitly supplies the printed hashes as a demo-only exception.
