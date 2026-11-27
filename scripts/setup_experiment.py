@@ -1,91 +1,77 @@
-"""Create the Shopfloor Lab metrics and experiment in one Flagsmith environment.
-
-Idempotent: reuses metrics/experiments that already exist by name.
-
-Usage:
-  FLAGSMITH_API_TOKEN=... python scripts/setup_experiment.py --env <client env key> [--feature-id N --variant-id N] [--start]
-
-FLAGSMITH_API_TOKEN is your Flagsmith user API token (Account > Keys); it is sent
-as "Authorization: Token <token>". Never commit it.
-"""
-from __future__ import annotations
+"""Plan or apply the calibrated weekly promo experiment setup."""
 
 import argparse
-import json
-import os
-import sys
-import urllib.request
 
-API = os.environ.get("FLAGSMITH_ADMIN_API_URL", "https://api.flagsmith.com/api/v1")
+from flagsmith_admin import (
+    FEATURE_ID, METRIC_IDS, OUTDATED, VARIANT_ID, call, environment,
+    environment_argument, listing,
+)
 
-METRICS = [
-    {"name": "Net revenue per shopper", "description": "Sum of net purchase revenue after promo discount, USD",
-     "aggregation": "sum", "direction": "up", "definition": {"version": 1, "event": "purchase"}},
-    {"name": "Gross margin per shopper", "description": "Guardrail: sum of gross margin after discount, USD",
-     "aggregation": "sum", "direction": "up", "definition": {"version": 1, "event": "gross_margin"}},
-    {"name": "Store visit", "description": "Shopper visited the store at least once",
-     "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "store_visit"}},
-]
-EXPERIMENT_NAME = "Weekly promo: spend $50 save $10 vs second item half price"
-HYPOTHESIS = ("Second-item-half-price (bogo_half) raises net revenue per exposed shopper by at least 3% "
-              "versus spend-$50-save-$10, without lowering gross margin per exposed shopper by more than 1%.")
+EXPERIMENT_NAME = "Weekly promo v2 (calibrated shoppers)"
+SUPERSEDED_NOTE = "superseded: simulator recalibrated"
 
 
-def call(method: str, path: str, body: dict | None = None):
-    req = urllib.request.Request(f"{API}/{path.lstrip('/')}", method=method)
-    req.add_header("Content-Type", "application/json")
-    token = os.environ.get("FLAGSMITH_API_TOKEN")
-    if token:
-        req.add_header("Authorization", f"Token {token}")
-    data = json.dumps(body).encode() if body is not None else None
-    with urllib.request.urlopen(req, data=data) as resp:
-        raw = resp.read()
-        return json.loads(raw) if raw else None
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    environment_argument(parser)
+    parser.add_argument("--feature-id", type=int, default=FEATURE_ID)
+    parser.add_argument("--variant-id", type=int, default=VARIANT_ID)
+    parser.add_argument("--supersede", type=int, choices=[OUTDATED])
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--start", action="store_true")
+    args = parser.parse_args()
+    base = environment(parser, args)
+    path = f"{base}/experiments/"
+    previous = call("GET", f"{path}{OUTDATED}/")
+    if previous["feature"]["id"] != args.feature_id:
+        parser.error("The original experiment uses a different feature.")
+    metrics = [{"metric": row["metric"], "expected_direction": row["expected_direction"]}
+               for row in previous["metrics"]]
+    if {row["metric"] for row in metrics} != set(METRIC_IDS):
+        parser.error("The original experiment's metric IDs have changed.")
+    existing = next((exp for exp in listing(path) if exp["name"] == EXPERIMENT_NAME), None)
+    if existing and existing["feature"]["id"] != args.feature_id:
+        parser.error("The matching experiment uses a different feature.")
+    hypothesis = previous["hypothesis"].split(f"\n\n{SUPERSEDED_NOTE}", 1)[0]
+    rollout = {
+        "enabled": True, "rollout_percentage": 100,
+        "feature_state_value": {"type": "string", "value": "spend50_save10"},
+        "multivariate_feature_state_values": [
+            {"multivariate_feature_option": args.variant_id, "percentage_allocation": 50}],
+    }
 
-
-def results(payload):
-    return payload["results"] if isinstance(payload, dict) and "results" in payload else payload
-
-
-def main() -> int:
-    p = argparse.ArgumentParser()
-    p.add_argument("--env", required=True, help="environment (client) key")
-    p.add_argument("--feature-id", type=int, required=True)
-    p.add_argument("--variant-id", type=int, required=True, help="multivariate option id of bogo_half")
-    p.add_argument("--start", action="store_true")
-    a = p.parse_args()
-
-    base = f"environments/{a.env}"
-    wh = call("GET", f"{base}/warehouse-connections/")
-    if not wh:
-        print("No warehouse connection on this environment; connect one first.", file=sys.stderr)
-        return 1
-
-    existing = {m["name"]: m for m in results(call("GET", f"{base}/experiment-metrics/"))}
-    ids = []
-    for m in METRICS:
-        metric = existing.get(m["name"]) or call("POST", f"{base}/experiment-metrics/", m)
-        ids.append(metric["id"])
-        print(f"metric {metric['id']}: {m['name']}")
-
-    exps = {e["name"]: e for e in results(call("GET", f"{base}/experiments/"))}
-    exp = exps.get(EXPERIMENT_NAME) or call("POST", f"{base}/experiments/", {
-        "feature": a.feature_id, "name": EXPERIMENT_NAME, "hypothesis": HYPOTHESIS,
-        "metrics": [{"metric": i, "expected_direction": "increase"} for i in ids],
-        "experiment_rollout": {
-            "enabled": True, "rollout_percentage": 100,
-            "feature_state_value": {"type": "string", "value": "spend50_save10"},
-            "multivariate_feature_state_values": [
-                {"multivariate_feature_option": a.variant_id, "percentage_allocation": 50}],
-        },
+    print("Apply" if args.apply else "Dry run")
+    if args.supersede:
+        print(f"Experiment {OUTDATED} ({previous['status']}): record '{SUPERSEDED_NOTE}' "
+              "in the hypothesis and complete with control.")
+    else:
+        print(f"Experiment {OUTDATED} ({previous['status']}): leave as is.")
+    if existing:
+        print(f"Reuse experiment {existing['id']} ({existing['status']}).")
+    else:
+        print(f"Create {EXPERIMENT_NAME!r} with metrics {', '.join(map(str, METRIC_IDS))}, "
+              "50/50 allocation, 100% rollout and the original hypothesis.")
+    print("Start the new experiment if created." if args.start else "Do not start the new experiment.")
+    if not args.apply:
+        return
+    if args.start and previous["status"] in ("running", "paused") and not args.supersede:
+        parser.error(f"Starting requires completing experiment {OUTDATED} first.")
+    if args.supersede:
+        old_path = f"{path}{OUTDATED}/"
+        if SUPERSEDED_NOTE not in previous["hypothesis"]:
+            call("PATCH", old_path, {"hypothesis": f"{hypothesis}\n\n{SUPERSEDED_NOTE}"})
+        if previous["status"] != "completed":
+            previous = call("POST", f"{old_path}complete/", {"rollout_decision": "control"})
+            if previous["status"] != "completed":
+                raise SystemExit(f"Experiment {OUTDATED} did not complete.")
+    exp = existing or call("POST", path, {
+        "feature": args.feature_id, "name": EXPERIMENT_NAME, "hypothesis": hypothesis,
+        "metrics": metrics, "experiment_rollout": rollout,
     })
-    print(f"experiment {exp['id']}: status={exp['status']}")
-    if a.start and exp["status"] == "created":
-        call("POST", f"{base}/experiments/{exp['id']}/start/")
-        exp = call("GET", f"{base}/experiments/{exp['id']}/")
-        print(f"experiment {exp['id']}: status={exp['status']}")
-    return 0
+    if args.start and exp["status"] == "created":
+        exp = call("POST", f"{path}{exp['id']}/start/")
+    print(f"Experiment {exp['id']} status={exp['status']}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

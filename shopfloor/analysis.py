@@ -28,6 +28,35 @@ def bootstrap_difference(control: np.ndarray, variant: np.ndarray,
     return tuple(np.quantile(differences, (c.ALPHA / 2, 1 - c.ALPHA / 2)))
 
 
+def segment_lifts(frame: pd.DataFrame) -> dict:
+    masks = {}
+    if "deal_type" in frame:
+        masks["multibuy_lovers"] = frame["deal_type"].eq("multibuy")
+    if "household_size" in frame:
+        masks["large_households"] = frame["household_size"].ge(4)
+    segments = {}
+    for name, mask in masks.items():
+        groups = [frame.loc[mask & frame["variant"].eq(arm)]
+                  for arm in (c.CONTROL, c.VARIANT)]
+        counts = list(map(len, groups))
+        metrics = {}
+        for metric in ("revenue", "margin", "visit_rate", "visit_occurrence"):
+            control, variant = (group[metric].to_numpy(dtype=float) for group in groups)
+            if min(counts) < 2 or control.mean() == 0:
+                metrics[metric] = None
+                continue
+            baseline = control.mean()
+            # Resampling ratios becomes undefined when a bootstrap control mean is zero.
+            # Scale the absolute difference interval by the observed control mean.
+            low, high = bootstrap_difference(control, variant)
+            metrics[metric] = {
+                "lift": float(variant.mean() / baseline - 1),
+                "ci": sorted((float(low / baseline), float(high / baseline))),
+            }
+        segments[name] = {"counts": counts, "metrics": metrics}
+    return segments
+
+
 def readout(path: Path) -> str:
     metadata = json.loads((path / "summary.json").read_text())
     return analyze(pd.read_csv(path / "shoppers.csv"), metadata)["text"]
@@ -35,6 +64,9 @@ def readout(path: Path) -> str:
 
 def analyze(frame: pd.DataFrame, metadata: dict) -> dict:
     """Return the shared experiment readout as structured metrics and CLI text."""
+    if metadata.get("kill_switch"):
+        return {"decision": None, "segments": {},
+                "text": "Promo kill switch on. No promotions or experiment exposures."}
     frame = frame.copy()
     frame["visit_occurrence"] = frame["visits"] > 0
     frame["visit_rate"] = frame["visits"] / metadata["days"]
@@ -86,12 +118,24 @@ def analyze(frame: pd.DataFrame, metadata: dict) -> dict:
     lines.append(f"Margin guardrail ({c.MARGIN_TOLERANCE:.0%} tolerance) "
                  f"{'pass' if margin_pass else 'fail'} | one-sided 95% lower bound "
                  f"vs. tolerance ${lower:.2f} per exposed shopper")
+    segments = segment_lifts(frame)
+    for name, segment in segments.items():
+        control_count, variant_count = segment["counts"]
+        lines.append(f"{name} | control n={control_count:,} | variant n={variant_count:,}")
+        for metric, result in segment["metrics"].items():
+            if result is None:
+                lines.append(f"  {metric} | lift unavailable")
+            else:
+                segment_low, segment_high = result["ci"]
+                lines.append(f"  {metric} | {result['lift']:+.2%} lift | "
+                             f"95% bootstrap CI [{segment_low:+.2%}, {segment_high:+.2%}]")
     success = None
     if metadata["mode"] == "ab":
         success = (srm >= c.ALPHA and relative["revenue"] >= c.REVENUE_MDE
                    and pvalue < c.ALPHA and margin_pass)
         lines.append(f"Decision {'meets preregistered thresholds' if success else 'does not meet preregistered thresholds'}")
     return {
+        "segments": segments,
         "lifts": {metric: float(lift) if np.isfinite(lift) else None
                   for metric, lift in relative.items()},
         "revenue_ci": [float(low), float(high)],

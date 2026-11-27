@@ -40,10 +40,10 @@ def visit_base_utility(shopper: Shopper) -> float:
 def visit_probability(shopper: Shopper, promo: str, day: int,
                       weather: float = 0, noise: float = 0) -> float:
     behaviour = load_behaviour()
-    if behaviour is not None:
-        shift = behaviour.promo_shift(shopper, promo)
-    elif promo == "none":
+    if promo == "none":
         shift = 0.0
+    elif behaviour is not None:
+        shift = behaviour.promo_shift(shopper, promo)
     elif promo == c.CONTROL:
         appeal = c.THRESHOLD_APPEAL * (1.0 if shopper.deal_type == "threshold" else 0.2)
         shift = shopper.deal_proneness * appeal
@@ -67,7 +67,8 @@ def category_probabilities(affinities, price_sensitivity, prices):
     return weights / weights.sum(axis=-1, keepdims=True)
 
 
-def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Basket:
+def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator,
+                  promo_config: dict = c.PROMO_CONFIG) -> Basket:
     mean = c.BASE_ITEMS + c.ITEMS_PER_PERSON * shopper.household_size
     if c.BASKET_OVERDISPERSION is not None:
         # Apply the mean-one household factor to units beyond the required first unit.
@@ -95,27 +96,30 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
     padded_to_threshold = False
     took_second_unit = False
     if promo == c.CONTROL:
+        threshold = promo_config[c.CONTROL]["threshold"]
         gross = round(float(quantities @ prices), 2)
         proneness = shopper.deal_proneness * (1.0 if shopper.deal_type == "threshold" else 0.5)
         probability = (
-            padding_probability(gross, proneness) if behaviour is None
-            else behaviour.padding_probability(shopper, c.THRESHOLD - gross, proneness)
+            baseline_padding_rate(threshold - gross, proneness) if behaviour is None
+            else behaviour.padding_probability(shopper, threshold - gross, proneness)
         )
         if rng.random() < probability:
-            options = np.flatnonzero(prices >= c.THRESHOLD - gross - 1e-9)
+            options = np.flatnonzero(prices >= threshold - gross - 1e-9)
             if options.size:
                 available = probabilities[options]
                 quantities[rng.choice(options, p=available / available.sum())] += 1
-                padded_to_threshold = round(float(quantities @ prices), 2) >= c.THRESHOLD
-        if round(float(quantities @ prices), 2) >= c.THRESHOLD:
-            discount = c.THRESHOLD_DISCOUNT
+                padded_to_threshold = round(float(quantities @ prices), 2) >= threshold
+        if round(float(quantities @ prices), 2) >= threshold:
+            discount = promo_config[c.CONTROL]["discount"]
     elif promo == c.VARIANT:
+        offer = promo_config[c.VARIANT]
+        promoted = PROMOTED if promo_config is c.PROMO_CONFIG else np.isin(CATEGORY_NAMES, offer["eligible"])
         if behaviour is None:
             affinity = 1.0 if shopper.deal_type == "multibuy" else 0.5
-            eligible = PROMOTED & (quantities > 0)
+            eligible = promoted & (quantities > 0)
             uptake = c.MULTIBUY_UPTAKE * shopper.deal_proneness * affinity
         else:
-            eligible = PROMOTED & (quantities == 1)
+            eligible = promoted & (quantities == 1)
             uptake = [
                 behaviour.bogo_probability(shopper, category) if candidate else 0.0
                 for category, candidate in zip(CATEGORY_NAMES, eligible)
@@ -123,7 +127,7 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
         extras = eligible & (rng.random(len(prices)) < uptake)
         took_second_unit = bool(np.any(extras & (quantities % 2 == 1)))
         quantities += extras
-        discount = round(float(((quantities // 2) * PROMOTED) @ prices) * c.MULTIBUY_DISCOUNT, 2)
+        discount = round(float(((quantities // 2) * promoted) @ prices) * offer["multibuy_discount"], 2)
 
     gross = round(float(quantities @ prices), 2)
     return Basket(gross, discount, round(gross - discount, 2),

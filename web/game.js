@@ -216,8 +216,9 @@ function updateHud(day, settled) {
   for (const arm of arms) {
     const totals = settled ? arm.daily[settled - 1].cumulative : { visits: 0, revenue: 0, margin: 0 };
     const exposed = arm.daily[0].exposed;
+    const shoppers = arm.daily[0].shoppers ?? exposed;
     const values = [count.format(exposed), count.format(totals.visits),
-      dollars.format(totals.revenue / exposed), dollars.format(totals.margin / exposed)];
+      dollars.format(totals.revenue / (shoppers || 1)), dollars.format(totals.margin / (shoppers || 1))];
     arm.card.querySelectorAll("dd").forEach((element, i) => { element.textContent = values[i]; });
     trend(arm, settled);
   }
@@ -225,6 +226,13 @@ function updateHud(day, settled) {
 
 function showScore() {
   const result = replay.analysis;
+  if (replay.kill_switch) {
+    byId("decision").textContent = "Promotions off";
+    byId("verdict").textContent = result.text;
+    byId("results").replaceChildren();
+    score.showModal();
+    return;
+  }
   const { passed, tolerance, lower_bound: lower } = result.margin_guardrail;
   const [low, high] = result.revenue_ci;
   byId("decision").textContent = result.decision;
@@ -242,6 +250,17 @@ function showScore() {
     ["Sample ratio (SRM)", result.srm_pass ? "PASS" : "FAIL",
       `50 / 50 allocation check · p = ${result.srm_p.toPrecision(3)}`, result.srm_pass ? "pass" : "fail"],
   ];
+  for (const [name, segment] of Object.entries(result.segments ?? {})) {
+    const revenue = segment.metrics.revenue;
+    const margin = segment.metrics.margin;
+    rows.push([
+      name === "multibuy_lovers" ? "Multibuy lovers" : "Large households",
+      revenue ? lift(revenue.lift) : "—",
+      revenue ? `Revenue 95% CI ${lift(revenue.ci[0])} to ${lift(revenue.ci[1])} · Margin ${margin ? lift(margin.lift) : "—"}` :
+        "Revenue lift unavailable",
+      "",
+    ]);
+  }
   byId("results").replaceChildren(...rows.map(([label, value, detail, css]) => {
     const row = document.createElement("article");
     row.className = "result";
@@ -324,11 +343,11 @@ async function load() {
   byId("feature").textContent = replay.feature;
   byId("ticks").replaceChildren(...Array.from({ length: replay.days }, () => document.createElement("i")));
   arms = Object.entries(replay.arms).map(([key, arm], i) => {
-    const theme = themes[i];
+    const theme = replay.kill_switch ? { ...themes[i], name: "No promotion" } : themes[i];
     const sign = document.createElement("div");
     sign.className = `sign ${theme.css}`;
     const label = document.createElement("span");
-    label.textContent = `${theme.name.toUpperCase()} STORE · ${key}`;
+    label.textContent = replay.kill_switch ? "STORE" : `${theme.name.toUpperCase()} STORE · ${key}`;
     const offer = document.createElement("strong");
     offer.textContent = arm.promo;
     sign.append(label, offer);
@@ -341,11 +360,12 @@ async function load() {
       <div class="trend"><small><span class="revenue">Revenue</span><br><span class="margin">Margin</span></small>
       <canvas width="300" height="30" role="img" aria-label="Cumulative revenue and gross margin in dollars"></canvas></div>`;
     byId("metrics").append(card);
-    return { ...arm, key, theme, offset: i * 480, card };
+    return { ...arm, key, theme, offset: replay.kill_switch ? 240 : i * 480, card };
   });
   scale = Math.max(1, ...arms.flatMap(arm => arm.daily.map(day => day.cumulative.revenue)));
   const sampled = arms.map(arm => arm.shoppers.length);
   const sampleLabel = sampled[0] === sampled[1] ? `${sampled[0]} shoppers per arm` : `${sampled.join(" / ")} shoppers`;
+  byId("kill-switch").textContent = `Kill switch ${replay.kill_switch ? "on" : "off"}`;
   byId("source").textContent = `${replay.backend === "local" ? "OFFLINE REPLAY" : "FLAGSMITH REPLAY"} · ${sampleLabel} shown`;
   prepareMap();
   requestAnimationFrame(frame);

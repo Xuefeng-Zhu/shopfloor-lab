@@ -75,3 +75,10 @@ if CALIBRATION is not None:
          fitted_categories[name]["unit_price_p90"], margin, eligible)
         for name, _, _, margin, eligible in CATEGORIES
     )
+
+PROMO_CONFIG = {
+    CONTROL: {"label": "Spend $50, save $10", "threshold": THRESHOLD,
+              "discount": THRESHOLD_DISCOUNT},
+    VARIANT: {"label": "2nd item half price", "multibuy_discount": MULTIBUY_DISCOUNT,
+              "eligible": [name for name, *_, eligible in CATEGORIES if eligible]},
+}

@@ -67,3 +67,13 @@ def population(size: int, rng: np.random.Generator, *,
         shoppers = [replace(shopper, basket_scale=float(scale))
                     for shopper, scale in zip(shoppers, scales)]
     return shoppers
+
+
+def shopper_traits(shopper: Shopper) -> dict:
+    return {
+        "household_size": shopper.household_size,
+        "deal_type": shopper.deal_type,
+        "price_band": "low" if shopper.price_sensitivity < PRICE_SENSITIVITY_MEDIAN else "high",
+        "distance_band": "near" if shopper.distance_km < 2 else
+                         "mid" if shopper.distance_km < 5 else "far",
+    }

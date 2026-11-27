@@ -1,4 +1,5 @@
 from dataclasses import replace
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -100,11 +101,18 @@ def test_sample_ratio_mismatch():
 class FakeFlagsmith:
     def __init__(self):
         self.calls = []
+        self.flags = {
+            "promo_kill_switch": SimpleNamespace(enabled=False),
+            "promo_config": SimpleNamespace(enabled=True, value=json.dumps(c.PROMO_CONFIG)),
+        }
 
-    def get_experiment_flag(self, feature_name, identifier):
-        self.calls.append(("exposure", feature_name, identifier))
+    def get_environment_flags(self):
+        return SimpleNamespace(get_flag=self.flags.__getitem__)
+
+    def get_experiment_flag(self, feature_name, identifier, traits=None):
+        self.calls.append(("exposure", feature_name, identifier, traits))
         return SimpleNamespace(enabled=True, value=c.VARIANT,
-                               experiment=SimpleNamespace(in_experiment=True))
+                               experiment=SimpleNamespace(in_experiment=True, id=123))
 
     def track_event(self, event, identifier, value):
         self.calls.append((event, identifier, value))
@@ -120,17 +128,50 @@ def test_flagsmith_assignment_and_events_without_network():
     client = FakeFlagsmith()
     assigner = FlagsmithAssigner(client)
     identifier = "shopper-00001"
-    assert assigner.variant(identifier) == c.VARIANT
+    assert assigner.variant(identifier, {"household_size": 4}) == c.VARIANT
     assert assigner.variant(identifier) == c.VARIANT
     assigner.track("store_visit", identifier)
     assigner.track("purchase", identifier, 35.50)
     assigner.track("gross_margin", identifier, 10.30)
     assigner.close()
     assert client.calls == [
-        ("exposure", c.FEATURE, identifier),
+        ("exposure", c.FEATURE, identifier, {"household_size": 4}),
         ("store_visit", identifier, None),
         ("purchase", identifier, 35.50),
         ("gross_margin", identifier, 10.30),
         ("flush",),
         ("close",),
     ]
+
+def test_kill_switch_disables_control_mechanics_even_in_aa(tmp_path):
+    client = FakeFlagsmith()
+    client.flags["promo_kill_switch"].enabled = True
+    assigner = FlagsmithAssigner(client)
+    baskets = []
+    frame = simulate(100, 3, assigner, "aa", on_visit=lambda _, __, basket: baskets.append(basket))
+    assert baskets and all(basket.discount == 0 for basket in baskets)
+    assert set(frame.variant) == {"none"}
+    assert client.calls == [("flush",), ("close",)]
+    run = write_run(frame, 100, 3, "aa", 7, "flagsmith", tmp_path)
+    metadata = json.loads((run / "summary.json").read_text())
+    assert metadata["exposed"] == 0
+    assert metadata["kill_switch"] is True
+
+
+def test_remote_promo_config_used_in_baskets_and_metadata(tmp_path):
+    client = FakeFlagsmith()
+    client.flags["promo_config"].value = json.dumps({
+        **c.PROMO_CONFIG,
+        c.VARIANT: {"label": "Updated offer", "multibuy_discount": 0.5, "eligible": []},
+    })
+    baskets = []
+    frame = simulate(100, 3, FlagsmithAssigner(client),
+                     on_visit=lambda _, __, basket: baskets.append(basket))
+    assert baskets and all(basket.discount == 0 and not basket.took_second_unit for basket in baskets)
+    run = write_run(frame, 100, 3, "ab", 7, "flagsmith", tmp_path)
+    metadata = json.loads((run / "summary.json").read_text())
+    assert metadata["promo_config"][c.VARIANT]["label"] == "Updated offer"
+    assert len(metadata["promo_config_hash"]) == 64
+    assert metadata["experiment_id"] == 123
+    exposure = next(event for event in client.calls if event[0] == "exposure")
+    assert exposure[3].keys() == {"household_size", "deal_type", "price_band", "distance_band"}

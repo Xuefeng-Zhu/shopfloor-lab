@@ -50,18 +50,16 @@ exclusion over the 14-day run.
 
 ## Run with Flagsmith
 
-1. Use an isolated test environment. Follow the commented CLI v2 commands
-   in [scripts/setup_flagsmith.sh](scripts/setup_flagsmith.sh) to set up the
-   enabled multivariate flag `weekly_promo`, add the zero-weight
-   `bogo_half` alternative outside the experiment, create the three
-   metrics, and start a fully enrolled 50/50 experiment. Check the command
-   templates against your instance before running them.
-2. Set `FLAGSMITH_ENVIRONMENT_KEY` to the server-side SDK key. Set
-   `FLAGSMITH_API_URL` if you use a custom API endpoint.
-3. Run `.venv/bin/python -m shopfloor simulate --backend flagsmith --mode ab --shoppers 30000 --days 14 --seed 7`.
-   Use a fresh isolated experiment for each measured cohort because the
-   generated identity strings repeat across runs. Use the local backend
-   for A/A checks of a live A/B design.
+Use the Development environment and follow the setup and rollout commands
+in [Flagsmith setup and operations](docs/FLAGSMITH.md). The calibrated
+experiment is created inactive unless you explicitly pass `--start` with
+`--apply`.
+
+Once the measured experiment is running, load `FLAGSMITH_ENVIRONMENT_KEY`
+from `.env` and run
+`.venv/bin/python -m shopfloor simulate --backend flagsmith --mode ab --shoppers 30000 --days 14 --seed 7`.
+Use a fresh experiment for each measured cohort because shopper IDs repeat
+across runs. Use the local backend for A/A checks.
 
 Only shoppers within 8 km are enrolled. The SDK's `get_experiment_flag` call
 resolves each shopper once and automatically records their exposure. The
@@ -78,7 +76,8 @@ Each run writes `shoppers.csv` and `summary.json` under a timestamped
 `runs/` directory. The CSV has one row per exposed identity, including
 nonvisitors. The readout checks for sample-ratio mismatch, shows per-arm
 means and lifts, gives a Welch p-value and bootstrap interval for revenue,
-and evaluates the margin guardrail. It compares the observed directions
+and evaluates the margin guardrail. It also shows bootstrap lift intervals
+for multibuy lovers and large households. It compares the observed directions
 with the configured expectations. Compare Flagsmith against the same
 experiment cohort and event window.
 
@@ -94,7 +93,9 @@ the full exposed cohort, including people who never visit. At 1× the
 14-day replay takes 70 seconds. Use 4× or 16× to skim, Pause to hold a
 frame, Restart to start over, and H to open the experiment walkthrough.
 
-The bundled replay uses the deterministic local split and runs offline.
+The bundled replay uses the deterministic local split and runs offline. It
+shows the configured offer labels, captured kill-switch state and segment
+lifts on the end card.
 To use live Flagsmith assignments and send experiment events, configure
 the environment as described above and run
 `scripts/serve_ui.sh --backend flagsmith`.

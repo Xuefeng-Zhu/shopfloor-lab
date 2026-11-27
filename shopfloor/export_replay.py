@@ -10,10 +10,9 @@ from . import config as c
 from .analysis import analyze
 from .assign import FlagsmithAssigner, LocalAssigner
 from .choice import Basket
-from .population import population
+from .population import population, shopper_traits
 from .simulate import simulate
 
-PROMOS = {c.CONTROL: "Spend $50, save $10", c.VARIANT: "2nd item half price"}
 NO_VISIT = dict(visited=False, items=0, padded_to_threshold=False,
                 took_second_unit=False, revenue=0, margin=0)
 
@@ -32,11 +31,14 @@ def export_replay(out: Path, *, sample: int = 240, seed: int = 7,
     cohort = [shopper for shopper in population(shoppers, np.random.default_rng(population_seed))
               if shopper.distance_km < c.CATCHMENT_KM]
     assigner = LocalAssigner() if backend == "local" else FlagsmithAssigner()
-    groups = {arm: [] for arm in PROMOS}
     assignments = {}
     try:
+        assigner.prepare()
+        promos = ({"none": "No promotion"} if assigner.kill_switch else
+                  {arm: assigner.promo_config[arm]["label"] for arm in (c.CONTROL, c.VARIANT)})
+        groups = {arm: [] for arm in promos}
         for shopper in cohort:
-            arm = assigner.variant(shopper.id)
+            arm = assigner.variant(shopper.id, shopper_traits(shopper))
             assignments[shopper.id] = arm
             groups[arm].append(shopper)
     except Exception:
@@ -81,18 +83,19 @@ def export_replay(out: Path, *, sample: int = 240, seed: int = 7,
             revenue += day_revenue
             margin += day_margin
             daily.append(dict(
-                day=day, exposed=len(group), visits=day_visits,
+                day=day, shoppers=len(group), exposed=0 if assigner.kill_switch else len(group), visits=day_visits,
                 revenue=day_revenue / 100, margin=day_margin / 100,
-                cumulative=dict(exposed=len(group), visits=visits,
+                cumulative=dict(exposed=0 if assigner.kill_switch else len(group), visits=visits,
                                 revenue=revenue / 100, margin=margin / 100),
             ))
-        arms[arm] = dict(promo=PROMOS[arm], daily=daily,
+        arms[arm] = dict(promo=promos[arm], daily=daily,
                          shoppers=[shopper for shopper in sampled.values()
                                    if shopper["variant"] == arm])
 
     payload = dict(
         feature=c.FEATURE, days=days, seed=seed, backend=backend, arms=arms,
-        analysis=analyze(frame, dict(mode="ab", days=days,
+        kill_switch=assigner.kill_switch,
+        analysis=analyze(frame, dict(mode="ab", days=days, kill_switch=assigner.kill_switch,
                                      expected_directions=c.EXPECTED_DIRECTIONS)),
     )
     out.parent.mkdir(parents=True, exist_ok=True)

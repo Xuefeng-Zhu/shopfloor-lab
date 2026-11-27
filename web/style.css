@@ -86,3 +86,10 @@ footer { border-top: 1px solid var(--line); padding-top: 10px; }
   #ticks i { width: 4px; }
   .sign { padding: 2px 3px; }
 }
+
+.switch-chip {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: .2rem .55rem;
+}
