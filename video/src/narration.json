@@ -1,0 +1,36 @@
+[
+  [
+    "A store owner has a new idea for the weekly promo. Put a sign in the window and make the second item half price.",
+    "The offer on the other sign is spend fifty dollars, save ten. Which one would you put in your stores?",
+    "A promo that looks good can still lose money. Let's follow that idea from the shop floor to a decision, and see what happens next."
+  ],
+  [
+    "First, test something real. The YAML names the flag, the offers, the revenue goal and the margin guardrail.",
+    "Synthetic shoppers calibrated on dunnhumby baskets stream into both stores. Flagsmith serves the weekly promo and records which offer each shopper saw.",
+    "In experiment 956, revenue falls 6.66%, and its interval stays below zero. Margin falls 28.50%. Visits tick up, but the margin guardrail fails.",
+    "Don't ship. Return the flag to control. The A A intervals cover zero, and the local and Flagsmith counts and point estimates match.",
+    "All 20 robustness runs withhold a ship recommendation. So the owner asks for another idea."
+  ],
+  [
+    "Gemini proposes 4 offers. Shopfloor rehearses them all, then ranks them by the evidence. Two get sized live plans. The other offers go back for redesign.",
+    "Spend seventy-five, save twelve comes first. Its plan calls for 114,304 shoppers over 126 days. The agent prints a hash for the proposed plan.",
+    "Smoke uses a separate plan. A reply with the old hash is refused. Frank approves the current hash, and only then can the agent write.",
+    "Draft experiment 1443 is created in 6.97 seconds. The official CLI verifies the draft. Delete returns two oh four, and a follow-up read returns four oh four."
+  ],
+  [
+    "Now take the same workflow to a self-hosted retail stack. Docker Compose brings up Flagsmith, Postgres, ClickHouse and the retail console on a Google Cloud virtual machine.",
+    "Group stores and shoppers by region, format, loyalty and basket. Schedule the next promotion on the calendar, with a confirmation step on the emergency pause.",
+    "On that same stack, experiment 2 records 2,259 control exposures and 2,248 challenger exposures.",
+    "Revenue drops 3.07 percent and margin drops 25.06 percent. The margin guardrail gives us the same verdict as Cloud. Keep control."
+  ],
+  [
+    "The next operator can run the workflow from a skill. The skill points the agent to the Flagsmith CLI and uses J Q to keep the fields it needs.",
+    "A human reviews the start plan and later approves the rollout separately. A changed payload fails the manifest hash check.",
+    "In Smoke experiment 1233, the checkout banner wins on synthetic traffic with a planted effect. The CLI and SDK verify the winning banner at 100 percent.",
+    "Across the same reads, full JSON uses 2,025 tokens. J Q brings that down to 197, about 90 percent less. The skill itself is 788 tokens."
+  ],
+  [
+    "Rehearse the idea. Test it. Decide on the evidence. Get approval and ship the winner when the evidence supports it.",
+    "Then head back to the shop floor for the next idea. Find Shopfloor Lab on GitHub and follow the loop yourself."
+  ]
+]

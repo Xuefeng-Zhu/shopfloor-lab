@@ -1,0 +1,21 @@
+{
+  "name": "shopfloor-demo",
+  "private": true,
+  "scripts": {
+    "prepare:demo": "python3 ../scripts/video_data.py",
+    "studio": "npm run prepare:demo && remotion studio src/index.tsx",
+    "render": "npm run prepare:demo && remotion render src/index.tsx Shopfloor ../docs/demo/shopfloor-demo.mp4 --codec=h264 --concurrency=2 --video-bitrate=1450k --audio-bitrate=96k",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "@remotion/media-utils": "4.0.545",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.545"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.8.3"
+  }
+}

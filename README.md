@@ -9,7 +9,7 @@ Rehearse Flagsmith promotions on calibrated synthetic shoppers before committing
 | T3 · Flagsmith Retail Edition | A self-hosted retail workspace and console for promo assignments, scheduling, and emergency pause. GCP experiment #2 counted 2,259 control and 2,248 challenger synthetic exposures. Challenger lifts (95% intervals) were −3.07% revenue [−12.62%, +6.47%], −25.06% gross margin [−32.28%, −17.84%], and −1.23% visit rate [−5.76%, +3.30%]. | [Live dashboard](http://136.87.173.89:8000/) · [Public console demo](http://136.87.173.89:8080/?demo=1) · [GCP results](retail/DEPLOY_GCP.md#experiment-2-results) · [Setup](retail/README.md) · [Console screenshot](retail/console/shots/retail-console.png) |
 | T4 · Flagsmith CLI skill | The #1233 Smoke canary held at partial sample and verified 100% variant rollout after 2,000 synthetic exposures with a planted +5% effect. | [Smoke transcript](skills/flagsmith-prove-it-works/demo/transcript.md) |
 
-[**Watch the rehearsal and agent demo**](docs/demo/shopfloor-demo.mp4) · [Setup and offline replay](docs/SETUP.md)
+[**Watch the demo**](docs/demo/shopfloor-demo.mp4) · [Chapters](docs/demo/chapters.txt) · [Setup and offline replay](docs/SETUP.md)
 
 ![Flagsmith Results API for experiment 956. Control 13,440 and challenger 13,425 synthetic shoppers. Revenue fell 6.66%, margin fell 28.50%, and visits rose 1.36% with an interval spanning zero.](docs/demo/experiment-956-results.png)
 
