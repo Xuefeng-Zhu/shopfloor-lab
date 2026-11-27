@@ -22,8 +22,12 @@ if method == "GET":
         print('{"status":"completed","rollout_decision":"variant","rollout_variant":22,"feature":99}')
     elif args[1].endswith("featurestates/?feature=99"):
         print('{"next":null,"states":[{"id":42,"feature":99,"multivariate_feature_state_values":[{"multivariate_feature_option":22}]}]}')
+    elif args[1].endswith("/versions/?is_live=true"):
+        print('{"results":[{"uuid":"published-version","is_live":true}]}')
+    elif args[1].endswith("/versions/published-version/featurestates/"):
+        print('[{"id":42,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"none"}}]')
     else:
-        print('{"project":56693}')
+        print(json.dumps({"id": 17, "project": 56693, "use_v2_feature_versioning": os.getenv("V2") == "1"}))
 else:
     with open(os.environ["WRITES"], "a") as stream:
         print(json.dumps({"args": args, "body": sys.stdin.read()}), file=stream)
@@ -137,3 +141,33 @@ def test_operation_uses_approved_route_and_body(cli, tmp_path, operation, experi
     assert call["args"][:4] == ["api", path, "-X", method]
     assert call["body"] == (json.dumps(payload, sort_keys=True, separators=(",", ":"))
                             if payload is not None else "")
+
+
+@pytest.mark.parametrize("weight", [0, 100])
+def test_archive_v2_checks_allocations_and_sends_approved_version(cli, tmp_path, monkeypatch, weight):
+    monkeypatch.setenv("V2", "1")
+    payload = {
+        "description": "Archive losing experiment arm #1233",
+        "publish_immediately": True,
+        "feature_states_to_update": [{
+            "enabled": True,
+            "feature_state_value": {"type": "unicode", "string_value": "none"},
+            "multivariate_feature_state_values": [
+                {"multivariate_feature_option": 22, "percentage_allocation": weight}
+            ],
+        }],
+    }
+    source = tmp_path / "archive.json"
+    source.write_text(json.dumps(payload))
+    run, writes = cli
+    result = run("plan", "archive", "--experiment-id", "1233", "--payload", source)
+    assert result.returncode == 0, result.stderr
+    result = run("apply", result.stdout.splitlines()[-1].split()[-1])
+    if weight == 0:
+        assert result.returncode != 0 and "Approved allocations" in result.stderr
+        assert not writes.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+        call = json.loads(writes.read_text())
+        assert call["args"][:4] == ["api", "/api/v1/environments/17/features/99/versions/", "-X", "POST"]
+        assert call["body"] == json.dumps(payload, sort_keys=True, separators=(",", ":"))

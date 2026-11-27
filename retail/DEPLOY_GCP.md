@@ -154,6 +154,15 @@ Both refresh requests returned HTTP 202. The Admin API returned exposure and res
 | Gross margin per exposed shopper | −25.06% | [−32.28%, −17.84%] |
 | Share of exposed shoppers with a store visit | −1.23% | [−5.76%, +3.30%] |
 
+## Live staging kill-switch proof
+
+On 2026-11-27 the VM authenticated to the loopback Admin API and issued the
+same kill-switch PUT as the console. Three staging identity flag reads resolved
+to effective promo `none` while the switch was engaged and returned to their
+baseline assignments after the restore PUT. Engage and disengage took 0.190 s
+and 0.219 s respectively, including Admin GET checks. The full VM run took
+20.195 s. [Timed VM transcript](evidence/kill-switch-live.md)
+
 ## Verification
 
 The two public entry points returned HTTP 200. The dashboard showed Retail Store's six flags. The console showed the live promo assignments, calendar, and bundled rehearsal margin report. Playwright also exercised the operator token form and the offline kill-switch confirmation. Playwright used headless Chromium with `--no-sandbox --no-proxy-server` in this sandbox. The plain HTTP dashboard is available publicly and the authenticated screenshot was taken through an SSH tunnel to keep the admin session off the public HTTP connection.

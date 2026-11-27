@@ -77,7 +77,7 @@ def cli(manifest, path, method, projection, payload=None, *, capture=False):
 def request(manifest):
     project = manifest["project"]
     env = f'/api/v1/environments/{manifest["environment"]}/'
-    actual = cli(manifest, env, "GET", "{project}", capture=True)
+    actual = cli(manifest, env, "GET", "{id,project,use_v2_feature_versioning}", capture=True)
     if actual["project"] != project:
         raise ValueError("Environment does not belong to the approved project.")
 
@@ -113,9 +113,34 @@ def request(manifest):
         ]
         if winner is not None and not any(row["percentage_allocation"] == 100 for row in allocations):
             raise ValueError("The winning variant is absent from the environment state.")
-        if canonical(manifest["payload"]) != canonical({"multivariate_feature_state_values": allocations}):
+        expected = {"multivariate_feature_state_values": allocations}
+        if actual.get("use_v2_feature_versioning") is True:
+            versions_path = f'/api/v1/environments/{actual["id"]}/features/{state["feature"]}/versions/'
+            versions = cli(manifest, versions_path + "?is_live=true", "GET",
+                           "{results:[.results[]|{uuid,is_live}]}", capture=True)
+            live = versions["results"]
+            if not live or not live[0]["is_live"]:
+                raise ValueError("Expected a live version for the approved experiment feature.")
+            version_states = cli(manifest, versions_path + f'{live[0]["uuid"]}/featurestates/', "GET",
+                                 "[.[]|{id,enabled,feature_state_value}]", capture=True)
+            matches = [row for row in version_states if row["id"] == state["id"]]
+            if len(matches) != 1:
+                raise ValueError("Live version does not contain the current base environment state.")
+            expected = {
+                "description": f"Archive losing experiment arm #{manifest['experiment_id']}",
+                "publish_immediately": True,
+                "feature_states_to_update": [{
+                    "enabled": matches[0]["enabled"],
+                    "feature_state_value": matches[0]["feature_state_value"],
+                    **expected,
+                }],
+            }
+            route = versions_path, "POST", "{uuid,published,is_live,description}"
+        else:
+            route = f'/api/v1/features/featurestates/{state["id"]}/', "PATCH", "{id,enabled}"
+        if canonical(manifest["payload"]) != canonical(expected):
             raise ValueError("Approved allocations do not match the current winning arm and options.")
-        return f'/api/v1/features/featurestates/{state["id"]}/', "PATCH", "{id,enabled}"
+        return route
     projection = "{id,status}" if operation == "start" else "{id,status,rollout_decision,rollout_variant}"
     return f"{experiment}{operation}/", "POST", projection
 

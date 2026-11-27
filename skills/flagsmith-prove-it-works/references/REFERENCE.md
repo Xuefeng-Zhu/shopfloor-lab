@@ -45,11 +45,21 @@ key, value, and weight. Read allocation with `flagsmith flag get FLAG --no-input
 --json --jq '{enabled,value,variants,segment_overrides,identity_overrides}'`.
 
 For `archive`, pass the experiment ID and a payload with
-`multivariate_feature_state_values`. List each current base environment option
+`multivariate_feature_state_values` in legacy environments. List each current base environment option
 in state order with `multivariate_feature_option` and `percentage_allocation`.
 Use 100 for the shipped option if a variant won and 0 for every other option.
 The helper verifies the completed decision, options, and base environment state
 before applying those exact allocations.
+
+If the environment returns `use_v2_feature_versioning: true`, read the latest live
+version at `/api/v1/environments/ENVIRONMENT_ID/features/FEATURE_ID/versions/?is_live=true`.
+Read its typed base state from `versions/VERSION_UUID/featurestates/` under the
+same feature. Plan the full version creation body with
+`description` set to `Archive losing experiment arm #EXPERIMENT_ID`,
+`publish_immediately: true`, and one `feature_states_to_update` item containing the
+current `enabled`, the typed `feature_state_value`, and the target allocations.
+The helper rechecks the base state and binds the entire published version body
+to the approval hash. After applying, verify publication, allocation and SDK reads.
 
 Example draft body. Project only `{id,status}` from create.
 
