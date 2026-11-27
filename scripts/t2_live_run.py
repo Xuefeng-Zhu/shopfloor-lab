@@ -53,9 +53,9 @@ class Timeline:
 
 def verify_smoke(admin, env_key):
     environment = admin.call("GET", admin.base + "/")
-    if (environment.get("name", "").casefold() != "smoke"
+    if (not environment.get("name", "").casefold().startswith("smoke")
             or environment.get("api_key") != admin.environment
-            or environment.get("project") != admin.project):
+            or str(environment.get("project")) != str(admin.project)):
         raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID and FLAGSMITH_PROJECT_ID to Smoke.")
     if not any(row.get("active") and row.get("key") == env_key
                for row in admin.listing(admin.base + "/api-keys/")):
