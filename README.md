@@ -92,6 +92,29 @@ codex mcp add shopfloor -- .venv/bin/python -m shopfloor.agent.mcp_server
 
 The MCP server exposes rehearsal, flag browsing, results, and planning tools. Applying through MCP requires human form input. Clients without form elicitation can use the CLI approval command printed by the plan. For Vertex Gemini, install `google-genai` and configure Google Application Default Credentials. The agent also supports an OpenAI-compatible provider. [Provider and approval setup](docs/AGENT.md)
 
+## Track 4: Agent Skill
+
+Install the skill in your agent's skill directory. For a Claude Code project:
+
+```sh
+mkdir -p .claude/skills
+cp -R skills/flagsmith-prove-it-works .claude/skills/
+```
+
+Set the Flagsmith CLI's project, environment and management credentials. Ask
+your agent to “Use flagsmith-prove-it-works to test this flag and roll out the
+winner if it meets our thresholds.” Provide the warehouse connection, flag and
+intended audience. Shopfloor can optionally rehearse a compatible experiment
+offline before it uses live traffic.
+
+Starting and rolling out each require a separate five-line plan and an explicit
+human `approve <hash>`. Production writes, archiving and rollback also require
+approval. The isolated Smoke canary uses its printed hashes explicitly to
+demonstrate the gates with synthetic traffic.
+
+The skill guide is approximately 1,458 tokens by UTF-8 bytes ÷ 4.
+See the command-by-command demo and tool output count in the [Smoke transcript](skills/flagsmith-prove-it-works/demo/transcript.md).
+
 ## Evidence
 
 - [Calibration](docs/CALIBRATION.md) fits basket sizes, category mixes, visit cadence, and promotion anchors from Complete Journey aggregates.
