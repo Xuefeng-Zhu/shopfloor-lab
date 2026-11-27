@@ -93,6 +93,15 @@ The API reads local ClickHouse through its built-in Flagsmith warehouse type. Th
 
 After applying the API migrations, create a PostgreSQL login for ingestion with a separately generated password. Grant it `CONNECT` on `flagsmith`, `USAGE` on `public`, and `SELECT` on `experimentation_environment_keys`. Put its PostgreSQL DSN in `EVENTS_DATABASE_URL` in the VM's `.env`. Set `EXPERIMENTATION_CLICKHOUSE_URL` there to a native ClickHouse DSN for `clickhouse:9000/flagsmith_exp` using the Compose database account.
 
+The GCP overlay requires `EXPERIMENTATION_CLICKHOUSE_URL` and passes it into the API container. After setting or changing the DSN, apply the overlay to the API as well as ingestion. If the API was started before the DSN was set, recreate it to load the new environment:
+
+```sh
+sudo docker compose -f docker-compose.yml -f docker-compose.gcp.yml \
+  --profile experimentation up -d --no-deps --force-recreate flagsmith
+```
+
+The API runs refresh handlers with `TASK_RUN_METHOD=SEPARATE_THREAD`. In the rehearsal, both handlers ran and recorded ClickHouse error 210 (`Connection refused (None:9000)`) while the API container had an empty DSN. Ingestion used its own ClickHouse settings and had already written the events.
+
 Prepare the named WAL volume for the ingestion image's non-root user, then start the full lab stack with the GCP overlay:
 
 ```sh
@@ -126,6 +135,18 @@ python -m shopfloor rehearse --backend flagsmith \
 ```
 
 Refresh and read experiment `2` through the Admin API under `environments/<staging-environment-id>/experiments/2/`. POST to `results/refresh/` and GET `results/`. POST to `exposures/refresh/` and GET `exposures/` for counts. See the [Flagsmith experiment docs](https://docs.flagsmith.com/experimentation/run).
+
+The warehouse test at `warehouse-connections/<id>/test-warehouse-connection/` returned HTTP 200 with `status=connected` and `total_events_received=22948` after the API was recreated. A direct ClickHouse count found 4,507 `$flag_exposure` rows and 6,147 rows each for `purchase`, `gross_margin` and `store_visit`. Each refresh endpoint enforces a five-minute cooldown. On HTTP 429, wait for its `Retry-After` before retrying.
+
+### Experiment 2 results
+
+Both refresh requests returned HTTP 202. The Admin API returned exposure and results payloads with `last_error_at=null` on 2026-11-27 at 16:47 UTC. The running **Weekly promo · GCP rehearsal** experiment counted 2,259 exposed synthetic shoppers in `control` and 2,248 in `bogo_half`, with zero exclusions.
+
+| Metric | Relative lift of `bogo_half` vs. control | 95% interval |
+| --- | ---: | ---: |
+| Revenue per exposed shopper | −3.07% | [−12.62%, +6.47%] |
+| Gross margin per exposed shopper | −25.06% | [−32.28%, −17.84%] |
+| Share of exposed shoppers with a store visit | −1.23% | [−5.76%, +3.30%] |
 
 ## Verification
 

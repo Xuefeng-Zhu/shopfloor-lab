@@ -3,6 +3,7 @@ services:
     restart: unless-stopped
     environment:
       ALLOW_ADMIN_INITIATION_VIA_CLI: "false"
+      EXPERIMENTATION_CLICKHOUSE_URL: ${EXPERIMENTATION_CLICKHOUSE_URL:?Set EXPERIMENTATION_CLICKHOUSE_URL on the VM}
   postgres:
     restart: unless-stopped
   retail-console:
