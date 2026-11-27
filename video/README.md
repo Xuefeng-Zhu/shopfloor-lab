@@ -8,7 +8,7 @@ npm run studio
 npm run render
 ```
 
-Both Studio and render rebuild `src/data.json` from the checked-in experiment records and stage the two retail screenshots. The composition uses bundled chapter WAVs and a system monospace font. It reads the WAV durations to calculate its timeline.
+Both Studio and render rebuild `src/data.json` from the checked-in experiment records and stage the two retail screenshots. The composition uses bundled chapter WAVs and a system monospace font. It reads the WAV durations for chapter boundaries and uses sentence sample offsets for captions.
 
 If the Remotion browser download fails on Linux ARM64, supply the installed headless shell.
 
@@ -17,7 +17,7 @@ LD_LIBRARY_PATH=/workspace/tools/chromelibs/usr/lib/aarch64-linux-gnu \
   npm run render -- --browser-executable "$(find /workspace/tools/ms-playwright/chromium_headless_shell-* -path '*/chrome-headless-shell-linux-arm64/chrome-headless-shell' -print -quit)"
 ```
 
-To regenerate narration, run these commands from the repository root with Vertex access. The script requires FFmpeg and `google-genai` in `.venv`.
+To regenerate the sentence clips, concatenate the chapter WAVs, and record caption timings, run these commands from the repository root with Vertex access. The script requires FFmpeg and `google-genai` in `.venv`.
 
 ```sh
 python3 scripts/video_data.py

@@ -1,11 +1,11 @@
-"""Generate one Vertex voiceover WAV per chapter from the demo evidence."""
+"""Synthesize narration sentences with Vertex and assemble timed chapter WAVs."""
 import argparse
 import json
+import re
 import subprocess
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from google import genai
 from google.genai import types
@@ -38,10 +38,10 @@ def main():
          "Group stores and shoppers by region, format, loyalty and basket. Schedule the next promotion on the calendar, with a confirmation step on the emergency pause.",
          f"On that same stack, experiment {retail['id']} records {retail['arms'][0]} control exposures and {retail['arms'][1]} challenger exposures.",
          f"Revenue drops {retail['metrics'][0][0].strip('−%')} percent and margin drops {retail['metrics'][1][0].strip('−%')} percent. The margin guardrail gives us the same verdict as Cloud. Keep control."],
-        ["The next operator can run the workflow from a skill. The skill points the agent to the Flagsmith CLI and uses J Q to keep the fields it needs.",
+        ["The next operator can run the workflow from a skill. The skill points the agent to the Flagsmith CLI and uses a jay-queue filter to keep the fields it needs.",
          "A human reviews the start plan and later approves the rollout separately. A changed payload fails the manifest hash check.",
          f"In Smoke experiment {skill['id']}, the checkout banner wins on synthetic traffic with a planted effect. The CLI and SDK verify the winning banner at {skill['weight']} percent.",
-         f"Across the same reads, full JSON uses {skill['jsonTokens']:,} tokens. J Q brings that down to {skill['jqTokens']}, about {skill['savings']} percent less. The skill itself is {skill['skillTokens']} tokens."],
+         f"Across the same reads, full JSON uses {skill['jsonTokens']:,} tokens. The jay-queue filter brings that down to {skill['jqTokens']}, about {skill['savings']} percent less. The skill itself is {skill['skillTokens']} tokens."],
         ["Rehearse the idea. Test it. Decide on the evidence. Get approval and ship the winner when the evidence supports it.",
          "Then head back to the shop floor for the next idea. Find Shopfloor Lab on GitHub and follow the loop yourself."],
     ]
@@ -53,38 +53,57 @@ def main():
     client = genai.Client(vertexai=True, project="fb-ailogic26vrt-3334", location="global",
                           http_options=types.HttpOptions(timeout=100_000))
 
-    def synthesize(item):
-        index, cues = item
-        script = "\n".join(cues)
+    def synthesize(sentence):
         response = client.models.generate_content(
             model="gemini-3.8-flash-tts",
-            contents="Read the script verbatim, warm and confident, at a brisk documentary pace. "
-                     "Take only a brief breath between paragraphs.\n\n" + script,
+            contents="Read this sentence verbatim in a warm, confident documentary voice.\n\n" + sentence,
             config=config,
         )
-        audio = next(part.inline_data.data for part in response.candidates[0].content.parts
-                     if part.inline_data and part.inline_data.mime_type.startswith("audio/"))
-        target = VIDEO / f"public/audio/{index}.wav"
-        with TemporaryDirectory(prefix="shopfloor-voice-") as folder:
-            raw = Path(folder) / "narration.wav"
-            if audio.startswith(b"RIFF"):
-                raw.write_bytes(audio)
-            else:
-                with wave.open(str(raw), "wb") as output:
-                    output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
-                    output.writeframes(audio)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw),
-                            "-af", "atempo=1.29", str(target)], check=True)
-        with wave.open(str(target)) as output:
-            print(index, round(output.getnframes() / output.getframerate(), 2), flush=True)
+        return next(part.inline_data.data for part in response.candidates[0].content.parts
+                    if part.inline_data and part.inline_data.mime_type.startswith("audio/"))
 
-    (VIDEO / "public/audio").mkdir(parents=True, exist_ok=True)
-    (VIDEO / "src/narration.json").write_text(json.dumps(chapters, ensure_ascii=False, indent=2) + "\n")
-    if args.chapter is not None:
-        synthesize((args.chapter, chapters[args.chapter]))
-    else:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            list(pool.map(synthesize, enumerate(chapters)))
+    def normalize(audio, tempo):
+        if not audio.startswith(b"RIFF"):
+            audio_format = ["-f", "s16le", "-ar", "24000", "-ac", "1"]
+        else:
+            audio_format = []
+        trim = "silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.02"
+        return subprocess.run([
+            "ffmpeg", "-v", "error", *audio_format, "-i", "pipe:0",
+            "-af", f"{trim},areverse,{trim},areverse,atempo={tempo},apad=pad_dur=0.12",
+            "-f", "s16le", "-ar", "24000", "-ac", "1", "pipe:1",
+        ], input=audio, stdout=subprocess.PIPE, check=True).stdout
+
+    groups = [[re.split(r"(?<=[.!?])\s+", beat) for beat in chapter] for chapter in chapters]
+    indices = range(len(groups)) if args.chapter is None else [args.chapter]
+    manifest = VIDEO / "src/narration.json"
+    timing = [[] for _ in groups] if args.chapter is None else json.loads(manifest.read_text())
+    sentences = [sentence for index in indices for beat in groups[index] for sentence in beat]
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        raw = list(pool.map(synthesize, sentences))
+        clips = list(pool.map(lambda audio: normalize(audio, 1.15), raw))
+        duration = sum(map(len, clips)) / 48000
+        if args.chapter is None and not 155 <= duration <= 175:
+            tempo = 1.15 * duration / 166
+            clips = list(pool.map(lambda audio: normalize(audio, tempo), raw))
+
+    tracks = VIDEO / "public/audio"
+    tracks.mkdir(parents=True, exist_ok=True)
+    clips = iter(clips)
+    for index in indices:
+        cues = []
+        offset = 0
+        with wave.open(str(tracks / f"{index}.wav"), "wb") as output:
+            output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+            for beat, sentences in enumerate(groups[index]):
+                for sentence in sentences:
+                    clip = next(clips)
+                    cues.append({"text": sentence.replace("jay-queue", "jq"), "beat": beat, "sample": offset})
+                    output.writeframesraw(clip)
+                    offset += len(clip) // 2
+        timing[index] = cues
+        print(index, round(offset / 24000, 2), flush=True)
+    manifest.write_text(json.dumps(timing, ensure_ascii=False, indent=2) + "\n")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import narration from './narration.json';
 import './style.css';
 
 const fps = 30;
+const sampleRate = 24000;
 const titles = ['The weekly promo', 'Test Something Real', 'AI Agent', 'Self-hosted Retail Edition', 'Agent Skill', 'The next idea'];
 const {cloud, agent, retail, skill} = data;
 const comma = (n: number) => n.toLocaleString('en-US');
@@ -25,7 +26,7 @@ const calculateMetadata: CalculateMetadataFunction<Props> = async () => {
 const ease = (frame: number) => spring({frame, fps, config:{damping:22, stiffness:96, mass:.85}});
 function Reveal({children, delay = 0}: React.PropsWithChildren<{delay?: number}>) {
   const t = ease(useCurrentFrame() - delay);
-  return <div style={{opacity:delay ? t : .45 + .55*t, transform:`translateY(${(1-t)*19}px)`}}>{children}</div>;
+  return <div style={{opacity:.82 + .18*t, transform:`translateY(${(1-t)*19}px)`}}>{children}</div>;
 }
 function Header({label, title}: {label:string; title:string}) {
   return <Reveal><div className="eyebrow">{label}</div><h1 className="title">{title}</h1></Reveal>;
@@ -33,7 +34,7 @@ function Header({label, title}: {label:string; title:string}) {
 function Terminal({label, value}: {label:string; value:string}) {
   const frame = useCurrentFrame();
   return <div className="terminal"><div className="label">{label}</div>
-    <pre>{value.slice(0, Math.max(0, frame * 3))}{frame % 24 < 15 ? ' ▪' : ''}</pre></div>;
+    <pre>{value}{frame % 24 < 15 ? ' ▪' : ''}</pre></div>;
 }
 function Card({label, value, detail, tone = ''}: {label:string;value:React.ReactNode;detail?:string;tone?:string}) {
   return <div className="panel stack"><div className="label">{label}</div>
@@ -47,7 +48,7 @@ function Count({value}: {value:number}) {
 function Store({index, traffic = false}: {index:number;traffic?:boolean}) {
   const frame = useCurrentFrame();
   const color = index ? palette.orange : palette.blue;
-  return <svg viewBox="0 0 780 235" width="100%" height="235" shapeRendering="crispEdges" aria-label="Pixel storefront">
+  return <svg viewBox="65 5 650 230" width="100%" className="storefront" shapeRendering="crispEdges" aria-label="Pixel storefront">
     <rect width="780" height="235" fill="#2b4134"/>
     <path d="M0 172H780V235H0Z" fill="#3e5142"/>
     <path d="M0 210H780" stroke="#8f9b7770" strokeWidth="3" strokeDasharray="16 20"/>
@@ -60,21 +61,23 @@ function Store({index, traffic = false}: {index:number;traffic?:boolean}) {
     <path d="M212 105h128v46H212zm230 0h128v46H442zm-75-1h52v69h-52z" fill="#344c47"/>
     <path d="M275 105v46m230-46v46m-112-47v69" stroke="#a0ad89" strokeWidth="4"/>
     {traffic && Array.from({length:13},(_,i)=>{
-      const t=((frame+i*19+index*13)%117)/117;
-      const x = i%2 ? 770-(770-420)*t : 5+370*t;
-      const y = 218-(38 + i%3*12)*t;
-      return <g key={i} opacity={Math.min(1,(1-t)*8)} transform={`translate(${Math.round(x)} ${Math.round(y)})`}>
-        <rect x="-4" y="-14" width="10" height="8" fill="#e9c8a5"/><rect x="-7" y="-6" width="17" height="13" fill={i%3 ? color : palette.mint}/><path d="M-5 7h5v7h-5zm9 0h5v7h-5z" fill="#101813"/>
+      const t=((frame+i*37+index*13)%235)/235;
+      const approach = Math.min(1,t/.8);
+      const x = interpolate(approach,[0,1],[i%2 ? 770 : 5,393]);
+      const y = interpolate(t,[0,.77,1],[220,213,161]);
+      const stride = Math.floor(frame/5+i)%2;
+      return <g key={i} opacity={Math.min(1,t*30,(1-t)*18)} transform={`translate(${Math.round(x)} ${Math.round(y)}) scale(1.3)`}>
+        <rect x="-4" y="-14" width="10" height="8" fill="#e9c8a5"/><rect x="-7" y="-6" width="17" height="13" fill={i%3 ? color : palette.mint}/><path d={stride ? "M-7 7h5v7h-5zm13-2h5v7h-5z" : "M-3 5h5v7h-5zm5 2h5v7h-5z"} fill="#101813"/>
       </g>;
     })}
   </svg>;
 }
-function Offers({traffic=false}: {traffic?:boolean}) {
+function Offers({counts=false}: {counts?:boolean}) {
   return <div className="split">{cloud.offers.map((offer,i)=><Reveal key={offer} delay={i*6}>
     <div className={`offer panel ${i ? 'orange' : 'blue'}`}>
-      <div className="label">{i ? 'Challenger' : 'Control'}</div><div className="mid">{offer}{i && !traffic ? '!' : ''}</div>
-      <Store index={i} traffic={traffic}/>
-      {traffic && <div className="small"><strong className={i?'orange':'blue'}><Count value={cloud.arms[i]}/></strong> exposed shoppers</div>}
+      <div className="label">{i ? 'Challenger' : 'Control'}</div><div className="mid">{offer}{i && !counts ? '!' : ''}</div>
+      <Store index={i} traffic/>
+      {counts && <div className="small exposure"><strong className={i?'orange':'blue'}><Count value={cloud.arms[i]}/></strong> exposed shoppers</div>}
     </div>
   </Reveal>)}</div>;
 }
@@ -83,7 +86,7 @@ function Interval({metric, index}: {metric:typeof cloud.metrics[number];index:nu
   const t=ease(frame-6*index);
   const x=(v:number)=> 350+v*900*t;
   const color=index===1?palette.red:index===0?palette.orange:palette.blue;
-  return <svg viewBox="0 0 460 55" width="100%" height="61" aria-label="Confidence interval">
+  return <svg viewBox="0 0 460 55" width="100%" height="92" aria-label="Confidence interval">
     <path d="M12 27H445" stroke={palette.line} strokeWidth="3"/>
     <path d="M350 5v44" stroke="#a3aca1" strokeWidth="2" strokeDasharray="4 4"/>
     <path d={`M${x(metric.ci_low)} 17v20m0-10H${x(metric.ci_high)}m0-10v20`} stroke={color} strokeWidth="5" fill="none"/>
@@ -94,7 +97,7 @@ function TrackOne({beat}: {beat:number}) {
   if (beat===0) return <><Header label="Track 1 · Experiment rehearsal" title={titles[1]}/>
     <Terminal label="examples/weekly_promo.yaml" value={`flag_key: ${cloud.flag}\nhypothesis: increase revenue per exposed shopper\ncontrol: ${cloud.offers[0]}\nchallenger: ${cloud.offers[1]}\nguardrail: gross margin tolerance ${Math.abs(cloud.tolerance*100)}%\nsecondary: store visits`}/>
     <div className="status accent">Define success before the first exposure</div></>;
-  if (beat===1) return <><Header label="Flagsmith assigns the offer" title={cloud.flag}/><Offers traffic/>
+  if (beat===1) return <><Header label="Flagsmith assigns the offer" title={cloud.flag}/><Offers counts/>
     <div className="small">Synthetic shoppers calibrated on dunnhumby baskets</div></>;
   if (beat===2) return <><Header label={`Flagsmith Cloud · Experiment #${cloud.id}`} title="The challenger costs more"/>
     <div className="grid3">{cloud.metrics.map((m,i)=><Reveal key={metrics[i]} delay={i*8}><div className="panel stack">
@@ -128,40 +131,36 @@ function TrackTwo({beat}: {beat:number}) {
       <Card label="Cleanup" value={`${agent.deleted} / ${agent.gone}`} detail="Delete accepted / resources absent"/></div>
     <Terminal label="CLI readback · selected fields" value={`{ "id": ${agent.draft}, "status": "created", "started_at": null }`}/></>;
 }
-function RetailMap() {
+function Shot({file, children}: React.PropsWithChildren<{file:string}>) {
   const frame=useCurrentFrame();
-  const groups=['Region','Format','Loyalty','Basket'];
-  const centers=[[90,82],[293,80],[103,201],[300,203]];
-  return <svg viewBox="0 0 405 275" width="100%" height="280" aria-label="Retail segment map">
-    <path d="M92 74H300V194H102V74M193 74V194M92 135H300" fill="none" stroke={palette.line} strokeWidth="16"/>
-    {groups.map((group,i)=>{
-      const [x,y]=centers[i];
-      const t=ease(frame-i*15);
-      return <g key={group} opacity={.22+.78*t}>
-        <path d={`M${x-28} ${y}l28-22 28 22v23h-56z`} fill={i%2?palette.orange:palette.mint}/>
-        <rect x={x-7} y={y+4} width="14" height="19" fill={palette.ground}/>
-        <text x={x} y={y+44} fill="#f1eadb" textAnchor="middle" fontSize="17">{group}</text>
-      </g>;
-    })}
-  </svg>;
-}
-function Shot({file,label}: {file:string;label:string}) {
-  return <div className="shot"><div className="label">{label}</div><Img src={staticFile(`screens/${file}.png`)}/></div>;
+  const {durationInFrames}=useVideoConfig();
+  const consoleShot=file==='retail-console';
+  const zoom=interpolate(frame,[0,durationInFrames],[1,1.065]);
+  return <div className="shot">
+    <div className="shotViewport">
+      <Img src={staticFile(`screens/${file}.png`)} style={{
+        transform:`translateY(${consoleShot?-178:-320}px) scale(${zoom})`, transformOrigin:consoleShot?'73% 15%':'55% 16%',
+      }}/>
+    </div>
+    <div className="shotCallouts">{children}</div>
+  </div>;
 }
 function TrackThree({beat}: {beat:number}) {
   if (beat===0) return <><Header label="Track 3 · GCP virtual machine" title={titles[3]}/>
     <Terminal label="Deploy on the VM" value={`$ ${retail.compose}\n\n[ready] Flagsmith\n[ready] Postgres\n[ready] ClickHouse\n[ready] Retail Console`}/>
     <Reveal delay={48}><div className="flow">{['Flagsmith','Postgres','ClickHouse','Console'].map(service=><div key={service} className="chip accent">▪ {service}</div>)}</div></Reveal></>;
   if (beat===1) return <><Header label="Retail operations" title="Target, schedule, pause"/>
-    <div className="split"><Shot file="retail-console" label="Retail Console · promo calendar"/>
-      <div className="panel stack"><div className="label">Retail segments</div><RetailMap/>
-        <Reveal delay={80}><div className="status orange">Pause promotions? <span className="accent">[ Confirm ]</span></div></Reveal></div>
-    </div></>;
+    <Shot file="retail-console">
+      <div><b className="accent">Store map</b><span>Region · format · loyalty · basket</span></div>
+      <div><b className="orange">Emergency pause</b><span>Confirm before engaging the kill switch</span></div>
+      <div><b className="blue">Promo calendar</b><span>Schedule upcoming offers</span></div>
+    </Shot></>;
   if (beat===2) return <><Header label="Self-hosted Flagsmith" title={`Experiment #${retail.id}`}/>
-    <div className="split"><Shot file="flagsmith-dashboard" label="Flagsmith · retail workspace"/>
-      <div className="stack">{retail.arms.map((arm,i)=><Card key={arm} label={i?'Challenger exposures':'Control exposures'}
-        value={<Count value={Number(arm.replaceAll(',',''))}/>} tone={i?'orange':'blue'}/>)}</div>
-    </div></>;
+    <Shot file="flagsmith-dashboard">
+      <div><b className="accent">{cloud.flag}</b><span>Retail Store feature flag</span></div>
+      {retail.arms.map((arm,i)=><div key={i}><b className={i?'orange':'blue'}>{arm}</b>
+        <span>{i?'Challenger exposures':'Control exposures'}</span></div>)}
+    </Shot></>;
   return <><Header label={`GCP rehearsal · Experiment #${retail.id}`} title="Same verdict as Cloud"/>
     <div className="split">{retail.metrics.map(([lift,ci],i)=><Reveal key={lift} delay={i*12}>
       <Card label={metrics[i]} value={lift} detail={`CI ${ci}`} tone={i?'red':'orange'}/></Reveal>)}</div>
@@ -199,7 +198,8 @@ function TrackFour({beat}: {beat:number}) {
 const steps=['Rehearse','Test','Decide','Approve','Ship','Next idea'];
 function Loop({beat}: {beat:number}) {
   const frame=useCurrentFrame();
-  const progress=beat===0?Math.min(4,frame/36):4+Math.min(2,frame/53);
+  const {durationInFrames}=useVideoConfig();
+  const progress=beat===0?5*frame/durationInFrames:5+frame/durationInFrames;
   const angle = (index:number) => Math.PI*2*index/steps.length - Math.PI/2;
   const position=(index:number)=>[480+225*Math.cos(angle(index)),290+225*Math.sin(angle(index))];
   const [cursorX,cursorY]=position(progress);
@@ -228,48 +228,37 @@ function Hook({beat}: {beat:number}) {
 }
 
 const scenes=[Hook,TrackOne,TrackTwo,TrackThree,TrackFour,Loop];
-const weight=(line:string)=>line.trim().split(/\s+/).length;
-function captions(line:string) {
-  const chunks: string[] = [];
-  let current = '';
-  for (const word of line.split(' ')) {
-    if (current.length + word.length > 105) {
-      chunks.push(current);
-      current = '';
-    }
-    current += (current ? ' ' : '') + word;
-  }
-  return [...chunks,current];
-}
-function Beat({line, chapter, beat}: {line:string;chapter:number;beat:number}) {
-  const Scene=scenes[chapter];
-  const frame=useCurrentFrame();
-  const {durationInFrames}=useVideoConfig();
-  const chunks=captions(line);
-  const spoken=frame / durationInFrames * weight(line);
-  let end=0;
-  const active=chunks.find(chunk=>{end+=weight(chunk);return spoken<end;}) ?? chunks[chunks.length-1];
-  return <><div className="stage"><Scene beat={beat}/></div><div className="caption"><span>{active}</span></div></>;
-}
+const cueFrame=(sample:number)=>Math.ceil(sample*fps/sampleRate);
+const chapterStages=[0,1,0,1,3,5];
+
 function Chapter({index, duration}: {index:number;duration:number}) {
   const frame=useCurrentFrame();
-  const lines=narration[index];
-  const total=lines.reduce((sum,line)=>sum+weight(line),0);
-  let consumed=0;
+  const cues=narration[index];
+  const beats=cues.filter((cue,i)=>i===0 || cue.beat!==cues[i-1].beat);
+  const active=cues.reduce((current,cue)=>cueFrame(cue.sample)<=frame?cue:current,cues[0]);
+  const stage=index===1 && active.beat>=3 ? 2
+    : index===2 && active.beat>=2 ? (active.beat===2?3:4)
+    : index===3 && active.beat>=3 ? 2
+    : index===4 && active.beat>=2 ? 4
+    : index===5 && active.beat===0 ? Math.min(4,cues.indexOf(active))
+    : chapterStages[index];
+  const Scene=scenes[index];
+  const transition=interpolate(Math.min(frame,duration-1-frame),[0,12],[.82,1],{extrapolateRight:'clamp'});
   return <>
     <Audio src={audioPath(index)}/>
     <div className="mast"><div className="brand"><i/>SHOPFLOOR LAB</div><div>{titles[index]}</div>
-      <div className="progress">{titles.map((title,i)=><b key={title} style={{background:i<index?palette.mint:
-        i===index?`linear-gradient(90deg,${palette.mint} ${100*frame/duration}%,${palette.line} 0)`:undefined}}/>)}</div>
+      <div className="loopProgress"><span>{steps[stage]}</span><div className="progress">
+        {steps.map((step,i)=><b key={step} className={i===stage?'current':i<stage?'complete':''}/>)}
+      </div></div>
     </div>
-    {lines.map((line,beat)=>{
-      const start=Math.round(duration*consumed/total);
-      consumed+=weight(line);
-      const end=Math.round(duration*consumed/total);
-      return <Sequence key={line} from={start} durationInFrames={end-start} name={`Beat ${beat+1}`}>
-        <Beat line={line} chapter={index} beat={beat}/>
+    {beats.map((cue,i)=>{
+      const start=cueFrame(cue.sample);
+      const end=i+1===beats.length?duration:cueFrame(beats[i+1].sample);
+      return <Sequence key={cue.beat} from={start} durationInFrames={end-start} name={`Beat ${cue.beat+1}`}>
+        <div className="stage" style={{opacity:transition}}><Scene beat={cue.beat}/></div>
       </Sequence>;
     })}
+    <div className="caption"><span>{active.text}</span></div>
   </>;
 }
 function Demo({durations}: Props) {
