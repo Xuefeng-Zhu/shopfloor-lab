@@ -28,8 +28,19 @@ def main():
     exp = call("GET", path)
     if exp["feature"]["id"] != FEATURE_ID or exp["status"] not in ("running", "paused", "completed"):
         parser.error("Expected a running, paused or completed weekly_promo experiment.")
-    candidates = [args.run] if args.run else sorted(Path("runs").glob("*/"), reverse=True)
-    for run in candidates:
+    candidates = [Path(args.run)] if args.run else sorted(Path("runs").glob("*/"), reverse=True)
+    rehearsal = candidates[0] / "report.json" if args.run else None
+    if rehearsal is not None and rehearsal.is_file():
+        report = json.loads(rehearsal.read_text())
+        if report.get("backend") != "flagsmith":
+            parser.error("The rehearsal report was not run on the Flagsmith backend.")
+        primary = report["primary"]["estimate"]
+        guards_ok = all(g["estimate"]["ci"][0] >= -g["tolerance"] for g in report["guardrails"])
+        local = {"decision": "Ship" if primary["ci"][0] > 0 and guards_ok else "Don't ship"}
+        run = candidates[0]
+    else:
+        local = None
+    for run in ([] if local else candidates):
         summary = run / "summary.json"
         if not summary.is_file():
             continue
@@ -39,8 +50,10 @@ def main():
                 and not metadata.get("kill_switch")):
             break
     else:
-        parser.error("No matching saved Flagsmith A/B run. Supply its directory with --run.")
-    local = analyze(pd.read_csv(run / "shoppers.csv"), metadata)
+        if local is None:
+            parser.error("No matching saved Flagsmith A/B run. Supply its directory with --run.")
+    if local is None:
+        local = analyze(pd.read_csv(run / "shoppers.csv"), metadata)
     snapshot = call("GET", f"{path}results/").get("results") or {}
     payload = snapshot.get("payload") or {}
     by_id = {row["metric_id"]: row for row in payload.get("metrics", [])}
