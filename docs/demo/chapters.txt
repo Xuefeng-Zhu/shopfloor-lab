@@ -1,6 +1,6 @@
 00:00.000  The weekly promo
-00:17.700  Track 1 · Test Something Real
-00:55.867  Track 2 · AI Agent
-01:35.600  Track 3 · Self-hosted Retail Edition
-02:03.533  Track 4 · Agent Skill
-02:33.900  The next idea
+00:16.567  Track 1 · Test Something Real
+00:52.600  Track 2 · AI Agent
+01:31.267  Track 3 · Self-hosted Retail Edition
+02:03.000  Track 4 · Agent Skill
+02:35.700  The next idea
