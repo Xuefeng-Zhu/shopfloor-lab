@@ -1,284 +1,309 @@
 [
   [
     {
-      "text": "A store owner has a new idea for the weekly promo.",
+      "text": "A store owner has an idea for this week's promotion.",
       "beat": 0,
       "sample": 0
     },
     {
-      "text": "Put a sign in the window and make the 2nd item half price.",
+      "text": "Put a sign in the window that says 2nd item half price.",
       "beat": 0,
-      "sample": 59083
+      "sample": 66455
     },
     {
-      "text": "The offer on the other sign is Spend $50, save $10.",
+      "text": "The usual offer is Spend $50, save $10.",
       "beat": 1,
-      "sample": 125261
+      "sample": 159453
     },
     {
-      "text": "Which one would you put in your stores?",
+      "text": "Which sign would you put up?",
       "beat": 1,
-      "sample": 213938
+      "sample": 255971
+    },
+    {
+      "text": "The new deal is easy to explain, and it sounds like a reason to put another item in the basket.",
+      "beat": 1,
+      "sample": 293997
     },
     {
       "text": "A promo that looks good can still lose money.",
       "beat": 2,
-      "sample": 250082
+      "sample": 420830
     },
     {
-      "text": "Let's follow that idea from the shop floor to a decision, and see what happens next.",
+      "text": "Before the owner orders new signs, let's see what happens at the register.",
       "beat": 2,
-      "sample": 306521
+      "sample": 493214
     }
   ],
   [
     {
-      "text": "First, test something real.",
+      "text": "We start in a replay town.",
       "beat": 0,
       "sample": 0
     },
     {
-      "text": "The YAML names the flag, the offers, the revenue goal and the margin guardrail.",
+      "text": "The synthetic shoppers are calibrated on dunnhumby baskets, so the rehearsal starts with observed shopping patterns.",
       "beat": 0,
-      "sample": 42619
+      "sample": 51141
     },
     {
-      "text": "Synthetic shoppers calibrated on dunnhumby baskets stream into both stores.",
+      "text": "The stores replay the same setup with the two offers.",
+      "beat": 0,
+      "sample": 198097
+    },
+    {
+      "text": "Then we use a real Flagsmith Cloud experiment.",
       "beat": 1,
-      "sample": 147660
+      "sample": 275394
     },
     {
-      "text": "Flagsmith serves the weekly promo and records which offer each shopper saw.",
+      "text": "Flagsmith assigns each synthetic shopper an offer, and the warehouse receives exposures, purchases, margin and visits.",
       "beat": 1,
-      "sample": 234648
+      "sample": 356744
     },
     {
-      "text": "In experiment 956, revenue falls 6.66%, and its interval stays below zero.",
+      "text": "In experiment 956, revenue falls 6.66%.",
       "beat": 2,
-      "sample": 325083
+      "sample": 537034
     },
     {
-      "text": "Margin falls 28.50%.",
+      "text": "Margin falls 28.50%, far beyond the guardrail.",
       "beat": 2,
-      "sample": 449784
+      "sample": 679653
     },
     {
-      "text": "Visits tick up, but the margin guardrail fails.",
+      "text": "The decision is clear.",
       "beat": 2,
-      "sample": 505804
+      "sample": 798671
     },
     {
       "text": "Don't ship.",
-      "beat": 3,
-      "sample": 574471
+      "beat": 2,
+      "sample": 843403
     },
     {
-      "text": "Return the flag to control.",
-      "beat": 3,
-      "sample": 597679
+      "text": "Put the flag back to control.",
+      "beat": 2,
+      "sample": 859252
     },
     {
-      "text": "The A/A intervals cover zero, and the local and Flagsmith counts and point estimates match.",
+      "text": "We ran an A/A check with the same promotion in both arms, and all its intervals cover zero.",
       "beat": 3,
-      "sample": 637945
+      "sample": 901994
     },
     {
-      "text": "All 20 robustness runs withhold a ship recommendation.",
+      "text": "Local counts, means and point lifts matched Flagsmith exactly.",
+      "beat": 3,
+      "sample": 1029619
+    },
+    {
+      "text": "All 20 robustness runs withheld a ship recommendation.",
+      "beat": 3,
+      "sample": 1143824
+    }
+  ],
+  [
+    {
+      "text": "So what should we try instead?",
+      "beat": 0,
+      "sample": 0
+    },
+    {
+      "text": "Gemini proposes offers, and the agent rehearses each one on synthetic shoppers.",
+      "beat": 0,
+      "sample": 42153
+    },
+    {
+      "text": "It ranks the offers by the evidence and selects a multibuy deal for a live test.",
+      "beat": 0,
+      "sample": 164371
+    },
+    {
+      "text": "The agent writes a power plan and binds the exact proposal to a hash.",
+      "beat": 1,
+      "sample": 270066
+    },
+    {
+      "text": "The power plan tells the owner how much exposure the experiment needs before making a decision.",
+      "beat": 1,
+      "sample": 379849
+    },
+    {
+      "text": "An earlier attempt with a consumed hash was refused.",
+      "beat": 2,
+      "sample": 495891
+    },
+    {
+      "text": "This time approval comes through a GitHub issue comment.",
+      "beat": 2,
+      "sample": 587561
+    },
+    {
+      "text": "Hark posted it from Frank's account at his explicit direction.",
+      "beat": 2,
+      "sample": 665884
+    },
+    {
+      "text": "The agent can read the comment and has no GitHub write access.",
+      "beat": 2,
+      "sample": 755907
+    },
+    {
+      "text": "With approval verified, Smoke experiment 1508 is created and started in 4.29 seconds.",
+      "beat": 3,
+      "sample": 857354
+    },
+    {
+      "text": "The agent sends traffic from 5,000 generated shoppers and waits for Flagsmith to refresh the results.",
+      "beat": 3,
+      "sample": 1034292
+    },
+    {
+      "text": "Margin is up 18.1 percent.",
       "beat": 4,
-      "sample": 742946
+      "sample": 1176645
     },
     {
-      "text": "So the owner asks for another idea.",
+      "text": "Its lower bound is up 5.64 percent, above the guardrail.",
       "beat": 4,
-      "sample": 808264
+      "sample": 1248278
+    },
+    {
+      "text": "The agent leaves the kill switch alone.",
+      "beat": 4,
+      "sample": 1359107
+    },
+    {
+      "text": "Revenue is up 7.7 percent, and the interval crosses zero.",
+      "beat": 5,
+      "sample": 1414749
+    },
+    {
+      "text": "It's inconclusive.",
+      "beat": 5,
+      "sample": 1527281
+    },
+    {
+      "text": "The experiment stays running under the power plan.",
+      "beat": 5,
+      "sample": 1569291
     }
   ],
   [
     {
-      "text": "Gemini proposes 4 offers.",
+      "text": "Any agent can run this loop with the Agent Skill and the official Flagsmith CLI.",
       "beat": 0,
       "sample": 0
     },
     {
-      "text": "Shopfloor rehearses them all, then ranks them by the evidence.",
+      "text": "It gives the operator a repeatable way to inspect the experiment and approve changes.",
       "beat": 0,
-      "sample": 46620
+      "sample": 113590
     },
     {
-      "text": "2 offers get sized plans for live tests.",
-      "beat": 0,
-      "sample": 123555
-    },
-    {
-      "text": "The other offers go back for redesign.",
-      "beat": 0,
-      "sample": 188379
-    },
-    {
-      "text": "Spend $75, save $12 comes first.",
+      "text": "There are three gates.",
       "beat": 1,
-      "sample": 236042
+      "sample": 229064
     },
     {
-      "text": "Its plan calls for 114,304 shoppers over 126 days.",
+      "text": "Approve enrollment, approve rollout after reading the results, and approve retiring the losing arm.",
       "beat": 1,
-      "sample": 312478
+      "sample": 270617
     },
     {
-      "text": "The agent prints a hash for the proposed plan.",
+      "text": "A tampered rollout payload was refused before it changed anything.",
       "beat": 1,
-      "sample": 434083
+      "sample": 407265
     },
     {
-      "text": "Smoke uses a separate plan.",
+      "text": "Smoke experiment 1500 used a synthetic canary with a planted effect.",
       "beat": 2,
-      "sample": 485205
+      "sample": 504062
     },
     {
-      "text": "A reply with the old hash is refused.",
+      "text": "The winner shipped at 100 percent, and both local and remote SDK checks verified it.",
       "beat": 2,
-      "sample": 530747
+      "sample": 642567
     },
     {
-      "text": "Frank approves the current hash, and only then can the agent write.",
-      "beat": 2,
-      "sample": 589406
-    },
-    {
-      "text": "Draft experiment 1443 is created in 6.97 seconds.",
+      "text": "The skill and recorded command output used 6,242 tokens.",
       "beat": 3,
-      "sample": 664933
+      "sample": 776849
     },
     {
-      "text": "The official CLI verifies the draft.",
+      "text": "In the paired read benchmark, jq cut output tokens by about 90 percent.",
       "beat": 3,
-      "sample": 768580
-    },
-    {
-      "text": "DELETE returns 204, and a follow-up read returns 404.",
-      "beat": 3,
-      "sample": 825099
+      "sample": 903850
     }
   ],
   [
     {
-      "text": "Now take the same workflow to a self-hosted retail stack.",
+      "text": "Now run it in your own stores.",
       "beat": 0,
       "sample": 0
     },
     {
-      "text": "Docker Compose brings up Flagsmith, Postgres, ClickHouse and the retail console on a Google Cloud virtual machine.",
+      "text": "Flagsmith Retail Edition is self hosted on Google Cloud.",
       "beat": 0,
-      "sample": 66642
+      "sample": 50311
     },
     {
-      "text": "Group stores and shoppers by region, format, loyalty and basket.",
+      "text": "Use store segments for targeting, and use the promotion calendar to see what's scheduled.",
+      "beat": 0,
+      "sample": 141764
+    },
+    {
+      "text": "We engaged the real kill switch on the staging environment.",
       "beat": 1,
-      "sample": 212678
+      "sample": 264836
     },
     {
-      "text": "Schedule the next promotion on the calendar, with a confirmation step on the emergency pause.",
+      "text": "SDK reads for 3 store probes showed that all effective promotions were paused.",
       "beat": 1,
-      "sample": 304518
+      "sample": 352033
     },
     {
-      "text": "On that same stack, experiment 2 records 2,259 control exposures and 2,248 challenger exposures.",
+      "text": "We disengaged the switch and verified that the original assignments were restored.",
+      "beat": 1,
+      "sample": 467667
+    },
+    {
+      "text": "Self hosted experiment 2 reached the same verdict as Cloud.",
       "beat": 2,
-      "sample": 396302
+      "sample": 574689
     },
     {
-      "text": "Revenue drops 3.07 percent and margin drops 25.06 percent.",
-      "beat": 3,
-      "sample": 563356
-    },
-    {
-      "text": "The margin guardrail gives us the same verdict as the cloud test.",
-      "beat": 3,
-      "sample": 666035
-    },
-    {
-      "text": "Keep control.",
-      "beat": 3,
-      "sample": 737161
+      "text": "The challenger breached the margin guardrail, so the store keeps the control offer.",
+      "beat": 2,
+      "sample": 671722
     }
   ],
   [
     {
-      "text": "The next operator can run the workflow from a skill.",
+      "text": "Start with an idea and rehearse it.",
       "beat": 0,
       "sample": 0
     },
     {
-      "text": "The skill points the agent to the Flagsmith CLI and uses a jq filter to keep the fields it needs.",
+      "text": "Test it and decide on the evidence.",
       "beat": 0,
-      "sample": 56095
+      "sample": 56395
     },
     {
-      "text": "A human reviews the start plan and later approves the rollout separately.",
+      "text": "Get approval before shipping the winner, or pause the promo when the guardrail calls for it.",
+      "beat": 0,
+      "sample": 120341
+    },
+    {
+      "text": "Then go back to the shop floor for the next idea.",
       "beat": 1,
-      "sample": 186167
+      "sample": 250623
     },
     {
-      "text": "A changed payload fails the manifest hash check.",
+      "text": "Find Shopfloor Lab on GitHub to replay the experiments and inspect the evidence.",
       "beat": 1,
-      "sample": 272474
-    },
-    {
-      "text": "In Smoke experiment 1233, the checkout banner wins on synthetic traffic with a planted effect.",
-      "beat": 2,
-      "sample": 333604
-    },
-    {
-      "text": "The CLI and SDK verify the winning banner at 100 percent.",
-      "beat": 2,
-      "sample": 451677
-    },
-    {
-      "text": "Across the same reads, full JSON uses 2,025 tokens.",
-      "beat": 3,
-      "sample": 541889
-    },
-    {
-      "text": "The jq filter brings that down to 197, about 90 percent less.",
-      "beat": 3,
-      "sample": 630444
-    },
-    {
-      "text": "The skill itself is 788 tokens.",
-      "beat": 3,
-      "sample": 727526
-    }
-  ],
-  [
-    {
-      "text": "Rehearse the idea.",
-      "beat": 0,
-      "sample": 0
-    },
-    {
-      "text": "Put it to the test.",
-      "beat": 0,
-      "sample": 33064
-    },
-    {
-      "text": "Decide on the evidence.",
-      "beat": 0,
-      "sample": 63051
-    },
-    {
-      "text": "Get approval and ship the winner when the evidence supports it.",
-      "beat": 0,
-      "sample": 94444
-    },
-    {
-      "text": "Then head back to the shop floor for the next idea.",
-      "beat": 1,
-      "sample": 156561
-    },
-    {
-      "text": "Find Shopfloor Lab on GitHub and follow the loop yourself.",
-      "beat": 1,
-      "sample": 217141
+      "sample": 327243
     }
   ]
 ]

@@ -40,44 +40,53 @@
   "agent": {
     "rank": [
       [
-        "1",
-        "Spend $75, save $12",
-        "Run it live (sized)",
-        "+6.40%",
-        "+6.23%"
+        "Multibuy: save 20% on household, personal care, and frozen",
+        "Run it live (sized)"
       ],
       [
-        "3",
-        "Multibuy 15% off snacks and beverages",
-        "Run it live (sized)",
-        "+6.09%",
-        "+10.37%"
+        "Spend $65, save $10",
+        "Redesign"
       ],
       [
-        "2",
-        "15% off bakery and personal care",
-        "Redesign",
-        "+2.97%",
-        "+5.95%"
+        "12% off entire purchase",
+        "Don't bother"
       ],
       [
-        "4",
-        "8% off entire basket",
-        "Redesign",
-        "-2.92%",
-        "-13.47%"
+        "15% off bakery, snacks, and beverages",
+        "Redesign"
       ]
     ],
-    "winner": "Spend $75, save $12",
-    "required_shoppers": 114304,
-    "required_days": 126,
-    "rehearsalHash": "2e72f74764156876b2d779320728b84c63bcb9595fbaaaa9ba2d3e5ac5ca3e94",
-    "approved": "485cfa13",
+    "approved": "65a56c3ef025ece1f8572ed317d154a26b386ce04c687ab675ea48e39d5530a5",
     "stale": "129149f4",
-    "draft": 1443,
-    "seconds": 6.97,
-    "deleted": 204,
-    "gone": 404
+    "issue": "1",
+    "comment": "7228542797",
+    "id": 1508,
+    "seconds": 4.29,
+    "shoppers": "5,000",
+    "arms": [
+      "2,243",
+      "2,246"
+    ],
+    "metrics": [
+      [
+        "+7.70",
+        "-3.70",
+        "+19.09"
+      ],
+      [
+        "+18.08",
+        "+5.64",
+        "+30.51"
+      ],
+      [
+        "-1.41",
+        "-5.87",
+        "+3.06"
+      ]
+    ],
+    "limit": "-1.00",
+    "required_shoppers": "124,028",
+    "required_days": "140"
   },
   "retail": {
     "id": 2,
@@ -95,18 +104,32 @@
         "[−32.28%, −17.84%]"
       ]
     ],
-    "compose": "sudo docker compose -f docker-compose.yml -f docker-compose.gcp.yml \\\n  --profile experimentation up -d"
+    "probes": [
+      [
+        "west-supercenter-gold",
+        "control",
+        "none",
+        "control"
+      ],
+      [
+        "east-neighborhood-none",
+        "control",
+        "none",
+        "control"
+      ],
+      [
+        "central-express-gold",
+        "bogo_half",
+        "none",
+        "bogo_half"
+      ]
+    ]
   },
   "skill": {
-    "id": 1233,
+    "id": 1500,
     "weight": 100,
-    "skillTokens": 788,
-    "jqTokens": 197,
-    "jsonTokens": 2025,
-    "savings": 90,
-    "commands": [
-      "flagsmith config --no-input --json --jq '{project,environment}'",
-      "flagsmith evaluate checkout_banner --identity t4-post-rollout-new --no-input --json --jq '{enabled,value}'"
-    ]
+    "tokens": "6,242",
+    "gates": 3,
+    "savings": 90
   }
 }

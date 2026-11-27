@@ -8,7 +8,7 @@ npm run studio
 npm run render
 ```
 
-Both Studio and render rebuild `src/data.json` from the checked-in experiment records and stage the two retail screenshots. The composition uses bundled chapter WAVs and a system monospace font. It reads the WAV durations for chapter boundaries and uses sentence sample offsets for captions.
+Both Studio and render rebuild `src/data.json` from the checked-in experiment records and stage the replay town and live retail console screenshots. The composition uses bundled chapter WAVs and a system monospace font. It reads the WAV durations for chapter boundaries and uses sentence sample offsets for captions.
 
 If the Remotion browser download fails on Linux ARM64, supply the installed headless shell.
 

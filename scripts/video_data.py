@@ -34,37 +34,41 @@ def main():
     robustness = read("docs/ROBUSTNESS.md")
     held, runs = match(r"^(\d+) of (\d+) runs returned", robustness)
 
-    agent = read("runs/agent/demo-run.txt")
-    plan, _ = json.JSONDecoder().raw_decode(agent[agent.index("\n{") + 1:])
-    rows = [tuple(cell.strip() for cell in row.split("│")[1:6])
-            for row in agent.splitlines() if re.match(r"^│ \d", row)]
-    assert len(rows) == int(match(r"Generating (\d+) candidates", agent)[0])
-    smoke = read("runs/agent/smoke-apply.md")
-    approval, stale = match(r"Frank replied `approve ([\da-f]+)` in chat\. A first reply carrying the\nconsumed hash `([\da-f]+)` was refused", smoke)
-    draft, = match(r'"experiment_id": (\d+)', smoke)
-    seconds, = match(r"# elapsed ([\d.]+) s", smoke)
-    deleted, gone = match(r"Cleanup: DELETE\s+experiment \d+ → (\d+), DELETE feature \d+ → \d+; readbacks of both → (\d+)", smoke)
-    assert re.search(rf'"id":{draft}.*"started_at":null.*"status":"created"', smoke)
+    live = read("docs/evidence/t2-live-1508.md")
+    live_id, comment = match(r"issues/(\d+)#issuecomment-(\d+)", live)
+    experiment, = match(r"Experiment (\d+) · .* · running", live)
+    seconds, = match(r"Approve and start finished in ([\d.]+)s", live)
+    shoppers, = match(r"([\d,]+) generated shoppers", live)
+    margin_bound, limit = match(r"margin CI bound ([+-][\d.]+)% · limit ([+-][\d.]+)%", live)
+    exposures_live = match(r"([\d,]+) / ([\d,]+) exposures", live)
+    live_metrics = [match(rf"{key} ([+-][\d.]+)% \[([+-][\d.]+)%, ([+-][\d.]+)%\]", live)
+                    for key in ("revenue", "gross margin", "store visit")]
+    rank = re.findall(r"^\| (.*?) \| (Run it live \(sized\)|Redesign|Don't bother) \|$", live, re.M)
+    approval, = match(r"Plan SHA-256: `([a-f0-9]{64})`", live)
+    required_shoppers, required_days = match(r"Power plan: ([\d,]+) exposed shoppers over (\d+) days", live)
+    stale, = match(r"consumed hash `([\da-f]+)` was refused", read("runs/agent/smoke-apply.md"))
+    assert margin_bound == live_metrics[1][1]
+    assert "Margin guardrail clears. Experiment remains running." in live
 
     retail = read("retail/DEPLOY_GCP.md")
     retail_id, = match(r"### Experiment (\d+) results", retail)
     exposures = match(r"counted ([\d,]+) exposed synthetic shoppers in `control` and ([\d,]+) in `bogo_half`", retail)
     retail_metrics = re.findall(r"^\| (?:Revenue|Gross margin).*? \| (.*?) \| (.*?) \|$", retail, re.M)
     assert len(retail_metrics) == 2
-    compose, = match(r"^(sudo docker compose -f docker-compose.yml .*? \\\n  --profile experimentation up -d)$", retail)
+    kill = read("retail/evidence/kill-switch-live.md")
+    probes = re.findall(r"^\| `retail-probe-(.*?)` \| `(.*?)` \| `(.*?)` \| `(.*?)` \|$", kill, re.M)
+    assert probes and all(before == after and paused == "none" for _, before, paused, after in probes)
 
-    skill_folder, = (ROOT / "skills").glob("*/demo/transcript.md")
+    skill_folder, = (ROOT / "skills").glob("*/demo/transcript-v2.md")
     skill = skill_folder.read_text()
-    tokens = [int(match(pattern + r" \| ([\d,]+) \|", skill)[0].replace(",", ""))
-              for pattern in (r"Current `SKILL.md`", r"Five Smoke reads with `--jq`", r"Same five Smoke reads with full `--json`")]
-    savings, = match(r"Shaping reduced output by \*\*([\d.]+)%", skill)
-    skill_id, = match(r"\*\*Experiment\*\* (\d+)", skill)
-    rollout = skill.split('{"id":' + skill_id + ',"rollout_decision":"variant"', 1)[1]
-    weight, = match(r'"key":"free_shipping_banner","value":"free_shipping_banner","weight":(\d+)', rollout)
-    assert int(weight) > 0
-    assert "approve mismatched" in skill and '"rollout_decision":"variant"' in skill
-    commands = [command.replace("/api/v1/environments/HxwrLNtE6oBEBqGbX4kqPG", '$ENV')
-                for command in re.findall(r"^   (flagsmith (?:config|evaluate checkout_banner).*?--jq .*?)$", skill, re.M)]
+    tokens, = match(r"Skill plus all command output\*\* \| \*\*([\d,]+)", skill)
+    skill_id, = match(r"^# Smoke proof · experiment #(\d+)", skill)
+    weight, = match(r'"key":"loyalty_banner","value":"loyalty_banner","weight":(\d+)', skill.rsplit("flagsmith flag get loyalty_banner_v2", 1)[1])
+    assert "Both remote and local SDK evaluation then returned the winner" in skill
+    assert "hash refusal before a write" in skill
+    gate_count = len(set(re.findall(r"\bgate (\d+)", skill, re.I)))
+    benchmark = skill_folder.with_name("transcript.md").read_text()
+    savings, = match(r"Shaping reduced output by \*\*([\d.]+)%", benchmark)
     data = {
         "repo": "github.com/Xuefeng-Zhu/shopfloor-lab",
         "cloud": {
@@ -76,21 +80,20 @@ def main():
             "aa": int(aa), "held": int(held), "robustnessRuns": int(runs),
         },
         "agent": {
-            "rank": rows, "winner": plan["params"]["config"]["offers"]["treatment"]["label"],
-            **plan["params"]["power_plan"], "rehearsalHash": plan["sha256"],
-            "approved": approval, "stale": stale, "draft": int(draft), "seconds": float(seconds),
-            "deleted": int(deleted), "gone": int(gone),
+            "rank": rank, "approved": approval, "stale": stale,
+            "issue": live_id, "comment": comment, "id": int(experiment), "seconds": float(seconds),
+            "shoppers": shoppers, "arms": exposures_live, "metrics": live_metrics, "limit": limit,
+            "required_shoppers": required_shoppers, "required_days": required_days,
         },
-        "retail": {"id": int(retail_id), "arms": exposures, "metrics": retail_metrics, "compose": compose},
-        "skill": {"id": int(skill_id), "weight": int(weight), "skillTokens": tokens[0],
-                  "jqTokens": tokens[1], "jsonTokens": tokens[2], "savings": round(float(savings)),
-                  "commands": [commands[0], commands[-1]]},
+        "retail": {"id": int(retail_id), "arms": exposures, "metrics": retail_metrics, "probes": probes},
+        "skill": {"id": int(skill_id), "weight": int(weight), "tokens": tokens,
+                  "gates": gate_count, "savings": round(float(savings))},
     }
     (VIDEO / "src/data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     screens = VIDEO / "public/screens"
     screens.mkdir(parents=True, exist_ok=True)
-    for name in ("flagsmith-dashboard.png", "retail-console.png"):
-        shutil.copyfile(ROOT / "retail/shots-live" / name, screens / name)
+    shutil.copyfile(ROOT / "web/shots/mid.png", screens / "replay-town.png")
+    shutil.copyfile(ROOT / "retail/shots-live/retail-console.png", screens / "retail-console.png")
 
 
 if __name__ == "__main__":

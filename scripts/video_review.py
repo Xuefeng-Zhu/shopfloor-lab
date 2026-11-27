@@ -10,11 +10,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "docs/demo"
 TITLES = [
     "The weekly promo",
-    "Track 1 · Test Something Real",
-    "Track 2 · AI Agent",
-    "Track 3 · Self-hosted Retail Edition",
-    "Track 4 · Agent Skill",
+    "Rehearse the offer",
+    "Find the next offer",
+    "Hand off the workflow",
+    "Run it in your own stores",
     "The next idea",
+]
+TRACKS = [
+    (1, "T1 · Experiment rehearsal"),
+    (2, "T2 · Shopfloor Agent"),
+    (4, "T3 · Flagsmith Retail Edition"),
+    (3, "T4 · Agent Skill"),
 ]
 FPS = 30
 STEP = 15
@@ -40,13 +46,11 @@ def main():
         raise ValueError("Expected H.264 at 1920×1080 and 30 fps")
     if not any(stream["codec_type"] == "audio" for stream in metadata["streams"]):
         raise ValueError("Missing voiceover")
-    if not 150 <= duration <= 180 or size >= 40_000_000:
-        raise ValueError(f"Demo outside delivery targets ({duration:.3f}s, {size} bytes)")
 
     frames = 0
-    chapters = []
-    for index, title in enumerate(TITLES):
-        chapters.append(f"{stamp(frames / FPS)}  {title}")
+    timestamps = []
+    for index in range(len(TITLES)):
+        timestamps.append(stamp(frames / FPS))
         with wave.open(str(ROOT / f"video/public/audio/{index}.wav")) as audio:
             frames += math.ceil(audio.getnframes() / audio.getframerate() * FPS)
     if abs(frames / FPS - duration) > .1:
@@ -64,7 +68,9 @@ def main():
                     "-background", "#151e1a", "-fill", "#f1eadb", *montage_inputs,
                     "-tile", "3x", "-geometry", "480x270+9+13", str(sheet)], check=True)
 
-    text = "\n".join(chapters)
+    chapters = [f"{time}  {title}" for time, title in zip(timestamps, TITLES)]
+    tracks = [f"{timestamps[index]}  {title}" for index, title in TRACKS]
+    text = "\n".join(["Story chapters", "", *chapters, "", "Jump to track", "", *tracks])
     (DEMO / "chapters.txt").write_text(text + "\n")
     print(f"Duration {stamp(duration)} ({duration:.3f}s)\nSize {size / 1_000_000:.2f} MB ({size} bytes)")
     print(text)

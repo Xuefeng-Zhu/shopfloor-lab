@@ -9,8 +9,6 @@ h1,h2,p,pre { margin:0; }
 .mast { position:absolute; top:42px; left:96px; right:96px; display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:24px; letter-spacing:.12em; }
 .brand { color:var(--ink); font-weight:700; }
 .brand i { display:inline-block; width:18px; height:18px; background:var(--mint); margin-right:16px; box-shadow:5px 5px #536743; }
-.progress { display:flex; gap:9px; }
-.progress b { width:36px; height:5px; background:var(--line); }
 /* Keep the stage between the masthead and the fixed caption gutter. */
 .stage { position:absolute; left:96px; right:96px; top:115px; bottom:158px; display:flex; flex-direction:column; justify-content:center; gap:26px; }
 .eyebrow { color:var(--mint); font-size:24px; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
@@ -43,19 +41,24 @@ pre { min-height:60px; white-space:pre-wrap; overflow-wrap:anywhere; font:inheri
 .flow { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
 .chip { padding:20px 25px; background:#26352a; border:2px solid var(--line); font-size:25px; }
 .heroBlock { min-height:530px; display:grid; align-content:center; gap:37px; border-left:6px solid var(--mint); padding-left:48px; }
-.loopProgress { display:grid; justify-items:end; gap:8px; color:var(--mint); font-size:20px; }
-.progress .complete { background:#68805b; }
-.progress .current { background:var(--mint); box-shadow:0 0 9px #b7d98666; }
 .split .big { font-size:104px; }
 .panel.stack { min-height:230px; align-content:center; }
 .grid3 > div > .stack, .split > div > .stack { height:100%; }
 .storefront { display:block; height:auto; }
 .exposure strong { font-size:49px; }
-.shot { min-width:0; border:2px solid var(--line); background:#111a15; box-shadow:9px 9px #0d1511; }
-.shotViewport { height:485px; overflow:hidden; }
-.shotViewport img { width:100%; height:auto; display:block; }
-.shotCallouts { display:grid; grid-template-columns:repeat(3,1fr); background:var(--panel); border-top:2px solid var(--line); }
-.shotCallouts > div { display:grid; gap:6px; padding:14px 21px; border-right:2px solid var(--line); }
-.shotCallouts > div:last-child { border-right:0; }
-.shotCallouts b { font-size:32px; }
-.shotCallouts span { font-size:21px; color:var(--muted); }
+.trackSlot { width:235px; display:flex; justify-content:flex-end; }
+.trackChip { border:1px solid var(--line); background:var(--panel); color:var(--mint); border-radius:5px; font-size:19px; padding:7px 12px; }
+.grid3 .big { font-size:62px; }
+.rankRow { grid-template-columns:2.9fr 1fr; }
+.evidenceImage { position:relative; width:1400px; height:560px; align-self:center; overflow:hidden; border:2px solid var(--line); }
+.evidenceImage img { position:absolute; max-width:none; height:auto; }
+.replay-town img { width:1536px; left:-68px; top:-162px; }
+.retail-console img { width:1646px; left:-123px; top:-217px; }
+.evidenceImage + .flow { width:1400px; align-self:center; }
+.evidenceImage + .flow .chip { padding:10px 18px; }
+.approval { display:grid; gap:18px; }
+.approval .link { color:var(--blue); font-size:29px; }
+.probeTable .row { grid-template-columns:2fr .8fr .65fr .8fr; }
+.loopLine { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--mint); }
+.loopLine .chip { padding:28px 20px; }
+.caption span { font-size:33px; }
