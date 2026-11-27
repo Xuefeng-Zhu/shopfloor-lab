@@ -28,6 +28,9 @@ class LocalAssigner:
         pass
 
 
+FLUSH_EVERY = 500  # flush synchronously so a fast simulation never overflows the SDK's event buffer
+
+
 class FlagsmithAssigner:
     def __init__(self, client: Flagsmith | None = None):
         if client is None:
@@ -38,10 +41,13 @@ class FlagsmithAssigner:
                 environment_key=key,
                 api_url=os.environ.get("FLAGSMITH_API_URL"),
                 enable_events=True,
-                event_processor_config=EventProcessorConfig(max_buffer_items=500),
+                # Local evaluation: one environment-document fetch instead of one API call per shopper.
+                enable_local_evaluation=os.environ.get("FLAGSMITH_LOCAL_EVAL", "1") != "0",
+                event_processor_config=EventProcessorConfig(max_buffer_items=FLUSH_EVERY * 4),
             )
         self.client = client
         self.assignments: dict[str, str] = {}
+        self._pending = 0
 
     def variant(self, shopper_id: str) -> str:
         if shopper_id not in self.assignments:
@@ -50,10 +56,18 @@ class FlagsmithAssigner:
                     or flag.value not in (CONTROL, VARIANT)):
                 raise ValueError(f"{shopper_id} has no valid assignment for {FEATURE}.")
             self.assignments[shopper_id] = flag.value
+            self._tick()
         return self.assignments[shopper_id]
 
     def track(self, event: str, shopper_id: str, value: float | None = None) -> None:
         self.client.track_event(event, identifier=shopper_id, value=value)
+        self._tick()
+
+    def _tick(self) -> None:
+        self._pending += 1
+        if self._pending >= FLUSH_EVERY:
+            self.client.flush_events()
+            self._pending = 0
 
     def close(self) -> None:
         try:
