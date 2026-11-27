@@ -27,8 +27,8 @@ def visit_probability(shopper: Shopper, promo: str, day: int,
     if promo == c.CONTROL:
         appeal = c.THRESHOLD_APPEAL * (1.0 if shopper.deal_type == "threshold" else 0.2)
     else:
-        appeal = c.MULTIBUY_APPEAL * (1.0 if shopper.deal_type == "multibuy" else 0.2)
-        appeal += c.HOUSEHOLD_APPEAL * (shopper.household_size - 1)
+        affinity = 1.0 if shopper.deal_type == "multibuy" else 0.2
+        appeal = affinity * (c.MULTIBUY_APPEAL + c.HOUSEHOLD_APPEAL * (shopper.household_size - 1))
     utility = (
         shopper.visit_habit + c.DISTANCE_COEFFICIENT * shopper.distance_km
         + c.VISIT_PRICE_COEFFICIENT * shopper.price_sensitivity

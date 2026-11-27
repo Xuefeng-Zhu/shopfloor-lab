@@ -1,0 +1,105 @@
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from scipy.stats import ttest_ind
+
+from shopfloor import config as c
+from shopfloor.analysis import readout, sample_ratio
+from shopfloor.assign import FlagsmithAssigner, LocalAssigner
+from shopfloor.choice import padding_probability, visit_probability
+from shopfloor.population import population
+from shopfloor.power import required_per_arm
+from shopfloor.simulate import simulate, write_run
+
+
+def test_higher_price_sensitivity_reduces_visit_probability():
+    shopper = population(1, np.random.default_rng(5))[0]
+    sensitive = replace(shopper, price_sensitivity=shopper.price_sensitivity + 1)
+    for promo in (c.CONTROL, c.VARIANT):
+        assert visit_probability(sensitive, promo, 2) < visit_probability(shopper, promo, 2)
+
+
+def test_padding_is_local_to_threshold():
+    assert padding_probability(38, 1) == 0
+    assert 0 < padding_probability(40, 1) < padding_probability(49, 1)
+    assert padding_probability(50, 1) == 0
+    assert padding_probability(51, 1) == 0
+
+
+def test_local_assignment_is_stable_and_balanced():
+    ids = [f"shopper-{index:05d}" for index in range(1, 5001)]
+    first, second = LocalAssigner(), LocalAssigner()
+    assignments = [first.variant(identifier) for identifier in ids]
+    assert assignments == [second.variant(identifier) for identifier in ids]
+    assert 0.47 < assignments.count(c.CONTROL) / len(ids) < 0.53
+
+
+@pytest.fixture(scope="module")
+def aa():
+    return simulate(3000, 14, LocalAssigner(), "aa", 7)
+
+
+def test_aa_revenue_and_power(aa):
+    baseline = aa.loc[aa.variant == c.CONTROL, "revenue"]
+    treatment = aa.loc[aa.variant == c.VARIANT, "revenue"]
+    assert ttest_ind(baseline, treatment, equal_var=False).pvalue > c.ALPHA
+    assert required_per_arm(aa.revenue, 0.03) > required_per_arm(aa.revenue, 0.06)
+
+
+def test_ab_readout_recovers_model_direction(tmp_path):
+    frame = simulate(3000, 14, LocalAssigner(), "ab", 7)
+    assert 0 < len(frame) < 3000
+    assert frame.shopper_id.is_unique
+    assert (frame.loc[frame.visits == 0, ["revenue", "margin", "items"]] == 0).all().all()
+    means = frame.groupby("variant")[["revenue", "margin", "visits"]].mean()
+    assert (means.loc[c.VARIANT] > means.loc[c.CONTROL]).all()
+    folder = write_run(frame, 3000, 14, "ab", 7, "local", tmp_path)
+    report = readout(folder)
+    assert report.count("higher (matches)") == 3
+    assert "Decision meets preregistered thresholds" in report
+
+
+def test_sample_ratio_mismatch():
+    assert sample_ratio((500, 500)) == 1
+    assert sample_ratio((650, 350)) < c.ALPHA
+
+
+class FakeFlagsmith:
+    def __init__(self):
+        self.calls = []
+
+    def get_experiment_flag(self, feature_name, identifier):
+        self.calls.append(("exposure", feature_name, identifier))
+        return SimpleNamespace(enabled=True, value=c.VARIANT,
+                               experiment=SimpleNamespace(in_experiment=True))
+
+    def track_event(self, event, identifier, value):
+        self.calls.append((event, identifier, value))
+
+    def flush_events(self):
+        self.calls.append(("flush",))
+
+    def close(self):
+        self.calls.append(("close",))
+
+
+def test_flagsmith_assignment_and_events_without_network():
+    client = FakeFlagsmith()
+    assigner = FlagsmithAssigner(client)
+    identifier = "shopper-00001"
+    assert assigner.variant(identifier) == c.VARIANT
+    assert assigner.variant(identifier) == c.VARIANT
+    assigner.track("store_visit", identifier)
+    assigner.track("purchase", identifier, 35.50)
+    assigner.track("gross_margin", identifier, 10.30)
+    assigner.close()
+    assert client.calls == [
+        ("exposure", c.FEATURE, identifier),
+        ("store_visit", identifier, None),
+        ("purchase", identifier, 35.50),
+        ("gross_margin", identifier, 10.30),
+        ("flush",),
+        ("close",),
+    ]
