@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopfloor | Promo replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="mast">
+      <div>
+        <p class="eyebrow"><span class="flag"></span> FLAGSMITH EXPERIMENTATION</p>
+        <h1>Shopfloor<span>.</span></h1>
+        <p class="subtitle">Two offers. One town. Fourteen days.</p>
+      </div>
+      <div class="feature"><span>FEATURE FLAG</span><strong id="feature">weekly_promo</strong><small>50 / 50 allocation</small></div>
+    </header>
+    <section class="toolbar" aria-label="Playback controls">
+      <div class="clock"><strong id="day">Loading…</strong><div id="ticks" aria-hidden="true"></div></div>
+      <div class="controls">
+        <button id="pause" type="button">Pause</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="4" aria-pressed="false">4×</button>
+        <button type="button" data-speed="16" aria-pressed="false">16×</button>
+        <button id="restart" type="button">Restart</button>
+        <button id="help" type="button">How it works <kbd>H</kbd></button>
+      </div>
+    </section>
+    <section class="world" aria-label="Town replay">
+      <div class="signs" id="signs"></div>
+      <canvas id="town" width="960" height="362" role="img" aria-label="Two store neighborhoods with sampled shoppers walking from home to shop"></canvas>
+    </section>
+    <div class="legend">
+      <span id="source"></span>
+      <div><span><b class="threshold">$50!</b> Added an item to reach $50</span><span><b class="second">+1</b> Added a half-price unit</span></div>
+    </div>
+    <section class="metrics" id="metrics" aria-label="Cumulative full experiment results"></section>
+    <p class="status" id="status" role="status"></p>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-top"><p class="eyebrow">BEHIND THE REPLAY</p><button type="button" id="close-guide" aria-label="Close help">×</button></div>
+    <h2 id="guide-title">How it works</h2>
+    <ol>
+      <li><strong>Calibrate the town.</strong> Baseline visits and baskets are calibrated to dunnhumby’s Complete Journey.</li>
+      <li><strong>Assign the offer.</strong> Flagsmith Experimentation splits shoppers on <code>weekly_promo</code>. The recorded replay can also use a deterministic offline split.</li>
+      <li><strong>Simulate the shopping trip.</strong> The Cloudflare Clef-flash decision model informs visits, threshold padding and half-price uptake.</li>
+      <li><strong>Measure the outcome.</strong> The live integration sends store visits, purchase revenue and gross margin events to Flagsmith. The replay draws a sample and reports the full cohort.</li>
+    </ol>
+  </dialog>
+  <dialog id="score" aria-labelledby="decision">
+    <div class="dialog-top"><p class="eyebrow" id="completed">EXPERIMENT COMPLETE</p><button type="button" id="close-score" aria-label="Close scoreboard">×</button></div>
+    <h2 id="decision"></h2>
+    <p class="verdict" id="verdict"></p>
+    <div class="results" id="results"></div>
+    <footer><small>Assigned by Flagsmith Experimentation<span id="score-source"></span></small><button type="button" id="replay">Replay</button></footer>
+  </dialog>
+</body>
+</html>

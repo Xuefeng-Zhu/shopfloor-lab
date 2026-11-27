@@ -28,6 +28,8 @@ class Basket:
     margin: float
     items: int
     category_gross: tuple[float, ...] = ()
+    padded_to_threshold: bool = False
+    took_second_unit: bool = False
 
 
 def visit_base_utility(shopper: Shopper) -> float:
@@ -80,6 +82,8 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
 
     behaviour = load_behaviour()
     discount = 0.0
+    padded_to_threshold = False
+    took_second_unit = False
     if promo == c.CONTROL:
         gross = round(float(quantities @ prices), 2)
         proneness = shopper.deal_proneness * (1.0 if shopper.deal_type == "threshold" else 0.5)
@@ -92,6 +96,7 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
             if options.size:
                 available = probabilities[options]
                 quantities[rng.choice(options, p=available / available.sum())] += 1
+                padded_to_threshold = round(float(quantities @ prices), 2) >= c.THRESHOLD
         if round(float(quantities @ prices), 2) >= c.THRESHOLD:
             discount = c.THRESHOLD_DISCOUNT
     elif promo == c.VARIANT:
@@ -106,10 +111,12 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
                 for category, candidate in zip(CATEGORY_NAMES, eligible)
             ]
         extras = eligible & (rng.random(len(prices)) < uptake)
+        took_second_unit = bool(np.any(extras & (quantities % 2 == 1)))
         quantities += extras
         discount = round(float(((quantities // 2) * PROMOTED) @ prices) * c.MULTIBUY_DISCOUNT, 2)
 
     gross = round(float(quantities @ prices), 2)
     return Basket(gross, discount, round(gross - discount, 2),
                   round(float(quantities @ (prices * MARGIN)) - discount, 2),
-                  int(quantities.sum()), tuple(quantities * prices))
+                  int(quantities.sum()), tuple(quantities * prices),
+                  padded_to_threshold, took_second_unit)
