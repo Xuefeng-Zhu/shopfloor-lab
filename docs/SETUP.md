@@ -69,7 +69,8 @@ codex mcp add shopfloor -- .venv/bin/python -m shopfloor.agent.mcp_server
 
 Use the repository root and export the Flagsmith environment and project.
 The server supports rehearsal, inventory, results, and planning. Apply
-requires client form elicitation. The CLI has its own operator prompt.
+requires client form elicitation. The CLI has its own operator prompt. Generate a fresh plan after configuring
+a target for approval.
 [Agent providers and approval](AGENT.md)
 
 ### Optional video tooling

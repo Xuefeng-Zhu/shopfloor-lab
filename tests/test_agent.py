@@ -70,6 +70,23 @@ def test_canonical_plan_and_refusals(monkeypatch):
     assert audit[-1]["ts"]
 
 
+def test_offline_plan_cannot_apply_without_project(monkeypatch):
+    monkeypatch.delenv("FLAGSMITH_PROJECT_ID")
+    plan = tools.propose_plan("kill_switch_on", {})
+    assert tools.apply(plan.id, plan.sha256)["dry_run"]
+    with pytest.raises(ValueError, match="FLAGSMITH_PROJECT_ID"):
+        tools.apply(plan.id, plan.sha256, confirm=True)
+    assert [row["event"] for row in rows("plans.jsonl")] == ["plan"]
+
+
+def test_clock_rollback_cannot_extend_plan_lifetime(monkeypatch):
+    plan = tools.propose_plan("kill_switch_on", {})
+    earlier = ledger.now() - timedelta(seconds=1)
+    monkeypatch.setattr(ledger, "now", lambda: earlier)
+    with pytest.raises(ValueError, match="future"):
+        tools.apply(plan.id, plan.sha256, confirm=True)
+
+
 def test_confirm_consumes_before_write(monkeypatch):
     calls = mock_http(monkeypatch, [
         ("GET", "/features/?search=promo_kill_switch", [{"name": "promo_kill_switch", "id": 5}]),
