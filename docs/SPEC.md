@@ -8,7 +8,7 @@ First experiment: promotion type.
 - Exposure: a shopper in the store's catchment sees the weekly promo (flyer/app) -> get_experiment_flag + track_exposure (the SDK's get_experiment_flag already records exposure; check).
 - Events per shopper identity: `store_visit` (occurrence), `purchase` with numeric value = net revenue after discount (Sum metric = primary: revenue per exposed shopper), `gross_margin` with value = margin after discount (guardrail, Sum, must not drop).
 
-Environment already prepared: `.venv/` has flagsmith 6.7.0, numpy, scipy, pandas, pytest, typer, rich. Use `.venv/bin/python`. Do NOT pip install anything else. Do not explore library internals.
+This document records the original simulator scope. For current installation and verification, follow [Setup](SETUP.md).
 
 Flagsmith Python SDK 6.7.0 signatures (verified):
 - `Flagsmith(environment_key=..., api_url=None, enable_events=False, event_processor_config=EventProcessorConfig(...))` (from flagsmith.analytics import EventProcessorConfig; use max_buffer_items for flushing in sims)

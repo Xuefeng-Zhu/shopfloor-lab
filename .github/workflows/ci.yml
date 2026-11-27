@@ -1,0 +1,28 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q --disable-socket --allow-unix-socket
+      - run: git ls-files -z -- '*.js' | xargs -0 -r -n 1 node --check
+      - run: |
+          if command -v agentskills >/dev/null; then
+            agentskills validate skills/flagsmith-prove-it-works
+          elif command -v skills-ref >/dev/null; then
+            skills-ref validate skills/flagsmith-prove-it-works
+          fi

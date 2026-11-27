@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.2.0
+skills-ref==0.1.1
+tiktoken==0.14.0
+pytest-socket==0.8.1

@@ -1,0 +1,12 @@
+click==8.5.1
+flagsmith==6.7.0
+google-genai==3.6.1
+mcp==2.3.0
+numpy==2.5.4
+pandas==3.1.1
+pydantic==2.14.4
+PyYAML==6.0.4
+requests==2.34.2
+rich==15.0.0
+scipy==1.18.1
+typer==0.29.3

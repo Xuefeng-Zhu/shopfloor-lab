@@ -3,15 +3,15 @@
 From the repository root, create and activate a Python virtual environment.
 
 ```sh
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install flagsmith==6.7.0 numpy scipy pandas typer rich pyyaml requests pytest
+python -m pip install -r requirements-dev.txt
 ```
 
 **Rehearse offline.** The checked-in calibration aggregates and choice tables are sufficient. Copy an example YAML to try different offers, metrics, or thresholds.
 
 ```sh
-python -m shopfloor rehearse --backend offline --config examples/weekly_promo.yaml
+python -m shopfloor rehearse --config examples/weekly_promo.yaml
 ```
 
 The command prints a verdict and writes Markdown and JSON reports under `runs/`. The defaults are 30,000 generated shoppers, 14 days, and seed 7.
@@ -24,6 +24,16 @@ source .env
 set +a
 python -m shopfloor rehearse --backend flagsmith --config examples/weekly_promo.yaml
 ```
+
+**Check the clone and export an offline replay.**
+
+```sh
+python -m pytest -q --disable-socket --allow-unix-socket
+agentskills validate skills/flagsmith-prove-it-works
+python -m shopfloor.export_replay --backend local --out /tmp/shopfloor-replay.json
+```
+
+The exporter writes replay data. Use `--out web/replay.json` to replace the replay served below.
 
 **Play the replay.** Serve the bundled replay and open <http://127.0.0.1:8000>. Choose **Load rehearsal report** to display your own report's verdict and power plan on the end card.
 
@@ -54,7 +64,6 @@ the agent the flag, warehouse, intended audience, and decision thresholds.
 ### Connect the Shopfloor MCP server
 
 ```sh
-python -m pip install mcp
 codex mcp add shopfloor -- .venv/bin/python -m shopfloor.agent.mcp_server
 ```
 
@@ -62,3 +71,14 @@ Use the repository root and export the Flagsmith environment and project.
 The server supports rehearsal, inventory, results, and planning. Apply
 requires client form elicitation. The CLI has its own operator prompt.
 [Agent providers and approval](AGENT.md)
+
+### Optional video tooling
+
+Install the Python video dependencies and Chromium when recording the replay. The
+video tool also needs FFmpeg and FFprobe on PATH. Review [the shot list](VIDEO_SCRIPT.md)
+for the manual recording workflow.
+
+```sh
+python -m pip install -r requirements-video.txt
+python -m playwright install chromium
+```
