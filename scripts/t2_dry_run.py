@@ -29,6 +29,21 @@ class DryRun:
         self.refreshed = False
         self.decision = None
         self.comments = {}
+        self.approval_plan = None
+
+    def restore(self, config, state):
+        self.feature = {"id": 10, "name": state["created"]["feature"]}
+        self.control = ledger.canonical(config["offers"][config["control_key"]])
+        key = config["variant_key"]
+        self.option = {"id": 20, "key": key,
+                       "string_value": ledger.canonical(config["offers"][key])}
+        self.metrics = []
+        self.status = "running"
+        self.rollout = {
+            "enabled": not state.get("kill_applied"),
+            "feature_state_value": {"type": "string", "value": self.control},
+            "multivariate_feature_state_values": [{"multivariate_feature_option": 20}],
+        }
 
     def generate(self, goal, count):
         return json.dumps([
@@ -40,6 +55,7 @@ class DryRun:
 
     @contextmanager
     def activate(self, args):
+        self.approval_plan = args.plan
         self.issue_api = f"/repos/{args.repo}/issues/{args.issue}/comments"
         self.issue_url = f"https://github.com/{args.repo}/issues/{args.issue}"
         with patch.dict("os.environ", {
@@ -59,9 +75,12 @@ class DryRun:
         return FlagsmithRehearsal(config, client)
 
     def approved_comments(self):
-        with ledger.journal("plans.jsonl") as stream:
-            plan = next(row for row in reversed([json.loads(line) for line in stream])
-                        if row["event"] == "plan")
+        if self.approval_plan:
+            plan = vars(ledger.load_plan(self.approval_plan))
+        else:
+            with ledger.journal("plans.jsonl") as stream:
+                plan = next(row for row in reversed([json.loads(line) for line in stream])
+                            if row["event"] == "plan")
         if plan["id"] not in self.comments:
             comment_id = len(self.comments) + 1
             timestamp = (datetime.fromisoformat(plan["created_at"]) + timedelta(seconds=1)).isoformat()

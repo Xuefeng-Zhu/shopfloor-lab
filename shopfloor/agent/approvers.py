@@ -86,37 +86,45 @@ class GitHubIssueApprover:
             if url and time.monotonic() >= deadline:
                 raise TimeoutError("Timed out reading GitHub issue comments.")
 
+    def check(self, plan: Plan, *, deadline: float | None = None) -> Approval | None:
+        """Read the issue once, following comment pagination."""
+        if deadline is None:
+            deadline = time.monotonic() + 30
+        created = datetime.fromisoformat(plan.created_at)
+        matches = []
+        for row in self.comments(deadline):
+            try:
+                author = row["user"]["login"]
+                if author.casefold() not in self.allowed_logins:
+                    continue
+                if row["updated_at"] != row["created_at"]:
+                    continue
+                timestamp = datetime.fromisoformat(row["created_at"])
+                if timestamp <= created:
+                    continue
+                match = COMMAND.match(row["body"])
+                if not match or not plan.sha256.startswith(match[1]):
+                    continue
+                metadata = {"id": row["id"], "html_url": row["html_url"],
+                            "author": author, "created_at": row["created_at"]}
+                if type(metadata["id"]) is int and isinstance(metadata["html_url"], str):
+                    matches.append((timestamp, row["id"], match[1], metadata))
+            except (AttributeError, KeyError, TypeError, ValueError):
+                continue
+        for _, _, prefix, metadata in sorted(matches, key=lambda row: row[:2]):
+            if ledger.unique_prefix(plan, prefix):
+                with ledger.journal("audit.jsonl") as stream:
+                    ledger.append(stream, {"ts": ledger.now().isoformat(), "actor": metadata["author"],
+                                           "tool": "github_issue_approval", "plan_id": plan.id,
+                                           "comment": metadata})
+                return Approval(plan.sha256, metadata, prefix)
+        return None
+
     def wait(self, plan: Plan) -> Approval:
         deadline = time.monotonic() + self.timeout_seconds
-        created = datetime.fromisoformat(plan.created_at)
         while True:
-            matches = []
-            for row in self.comments(deadline):
-                try:
-                    author = row["user"]["login"]
-                    if author.casefold() not in self.allowed_logins:
-                        continue
-                    if row["updated_at"] != row["created_at"]:
-                        continue
-                    timestamp = datetime.fromisoformat(row["created_at"])
-                    if timestamp <= created:
-                        continue
-                    match = COMMAND.match(row["body"])
-                    if not match or not plan.sha256.startswith(match[1]):
-                        continue
-                    metadata = {"id": row["id"], "html_url": row["html_url"],
-                                "author": author, "created_at": row["created_at"]}
-                    if type(metadata["id"]) is int and isinstance(metadata["html_url"], str):
-                        matches.append((timestamp, row["id"], match[1], metadata))
-                except (AttributeError, KeyError, TypeError, ValueError):
-                    continue
-            for _, _, prefix, metadata in sorted(matches, key=lambda row: row[:2]):
-                if ledger.unique_prefix(plan, prefix):
-                    with ledger.journal("audit.jsonl") as stream:
-                        ledger.append(stream, {"ts": ledger.now().isoformat(), "actor": metadata["author"],
-                                               "tool": "github_issue_approval", "plan_id": plan.id,
-                                               "comment": metadata})
-                    return Approval(plan.sha256, metadata, prefix)
+            if approval := self.check(plan, deadline=deadline):
+                return approval
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError(f"Timed out waiting for approval on {self.issue_url}.")

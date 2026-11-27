@@ -142,3 +142,71 @@ def test_dry_run_end_to_end(capsys):
     assert "Cleanup proposal" in output
     assert "issuecomment-1" in output and "issuecomment-2" in output
     assert f"comment: approve {plans[0]['sha256'][:8]}" in capsys.readouterr().out
+
+
+def test_staged_run_retries_each_approval_once(monkeypatch, capsys):
+    from scripts.t2_dry_run import DryRun
+
+    args = ["--repo", "demo/repo", "--issue", "7", "--dry-run"]
+    approved_comments = DryRun.approved_comments
+    checks = []
+    approved = False
+
+    def comments(self):
+        checks.append(self.approval_plan)
+        return approved_comments(self) if approved else []
+
+    monkeypatch.setattr(DryRun, "approved_comments", comments)
+    assert t2_live_run.main([*args, "--stage", "propose"]) == 0
+    assert checks == []
+    create, = journal("plans.jsonl")
+    apply = [*args, "--stage", "apply", "--plan", create["sha256"][:8]]
+    assert t2_live_run.main(apply) == 3
+    assert checks == [create["sha256"][:8]]
+    assert "not yet approved" in capsys.readouterr().out
+    assert journal("plans.jsonl") == [create]
+
+    approved = True
+    assert t2_live_run.main(apply) == 0
+    _, _, kill = journal("plans.jsonl")
+    assert kill["action"] == "kill_switch_on"
+    assert f"approve {kill['sha256'][:8]}" in capsys.readouterr().out
+    assert t2_live_run.main(apply) == 0
+    assert checks == [create["sha256"][:8]] * 2
+
+    finish = [*args, "--stage", "kill", "--plan", kill["id"]]
+    approved = False
+    assert t2_live_run.main(finish) == 3
+    assert checks[-1] == kill["id"]
+    assert "not yet approved" in capsys.readouterr().out
+    approved = True
+    assert t2_live_run.main(finish) == 0
+    assert t2_live_run.main(finish) == 0
+    assert checks == [create["sha256"][:8]] * 2 + [kill["id"]] * 2
+    timeline, = ledger.RUN_DIR.glob("t2-live-*.md")
+    output = timeline.read_text()
+    assert output.count("SDK readback") == 5
+    assert output.count("completed with control") == 1
+    state = json.loads((ledger.RUN_DIR / "t2-state.json").read_text())
+    assert state["completed"] and state["timeline"] == timeline.name
+
+
+def test_adopt_legacy_plan_with_six_hour_window(monkeypatch):
+    args = ["--repo", "demo/repo", "--issue", "7", "--dry-run"]
+    assert t2_live_run.main([*args, "--stage", "propose"]) == 0
+    prepared, = journal("plans.jsonl")
+    (ledger.RUN_DIR / "plans.jsonl").unlink()
+    (ledger.RUN_DIR / "t2-state.json").unlink()
+    proposed_at = ledger.now()
+    old = ledger.create(prepared["action"], prepared["params"])
+    with ledger.journal("audit.jsonl") as stream:
+        ledger.append(stream, {"actor": t2_live_run.ACTOR, "tool": "propose_plan",
+                               "result": {"plan_id": old.id}})
+    monkeypatch.setattr(ledger, "now", lambda: proposed_at + timedelta(hours=5))
+    assert t2_live_run.main([*args, "--stage", "apply", "--plan", old.id]) == 0
+    kill = next(row for row in journal("plans.jsonl") if row.get("action") == "kill_switch_on")
+    assert kill["ttl_seconds"] == 21_600
+    monkeypatch.setattr(ledger, "now", lambda: proposed_at + timedelta(hours=11))
+    with pytest.raises(ValueError, match="expired"):
+        ledger.authorize(kill["id"], kill["sha256"], consume=False, actor=t2_live_run.ACTOR,
+                         target=kill["params"]["target"])

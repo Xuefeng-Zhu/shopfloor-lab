@@ -6,7 +6,7 @@ import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from hmac import compare_digest
 from pathlib import Path
@@ -16,6 +16,8 @@ from uuid import uuid4
 Data = dict[str, Any]
 RUN_DIR = Path("runs/agent")
 TTL = timedelta(minutes=30)
+T2_TTL_SECONDS = 6 * 60 * 60
+T2_ACTOR = "t2_live_run"
 
 
 def now() -> datetime:
@@ -39,6 +41,15 @@ class Plan:
     sha256: str
 
 
+@dataclass(frozen=True)
+class TimedPlan(Plan):
+    ttl_seconds: int
+
+
+def _plan(content: Data) -> Plan:
+    return (TimedPlan if "ttl_seconds" in content else Plan)(**content)
+
+
 @contextmanager
 def journal(name: str) -> Iterator[TextIO]:
     RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -54,12 +65,44 @@ def append(stream: TextIO, row: Data) -> None:
     os.fsync(stream.fileno())
 
 
-def create(action: str, params: Data) -> Plan:
+def create(action: str, params: Data, *, ttl_seconds: int | None = None) -> Plan:
     content = {"id": uuid4().hex, "action": action, "params": params, "created_at": now().isoformat()}
-    plan = Plan(**content, sha256=digest(content))
+    if ttl_seconds is not None:
+        content["ttl_seconds"] = ttl_seconds
+    plan = _plan({**content, "sha256": digest(content)})
     with journal("plans.jsonl") as stream:
-        append(stream, {"event": "plan", **asdict(plan)})
+        append(stream, {"event": "plan", **content, "sha256": plan.sha256})
     return plan
+
+
+def load_plan(reference: str) -> Plan:
+    """Resolve a plan UUID or an unambiguous UUID or SHA-256 prefix."""
+    with journal("plans.jsonl") as stream:
+        rows = [json.loads(line) for line in stream]
+    plans = [row for row in rows if row["event"] == "plan"]
+    matches = [row for row in plans if row["id"] == reference]
+    if not matches and len(reference) >= 8:
+        matches = [row for row in plans if row["id"].startswith(reference)
+                   or row["sha256"].startswith(reference)]
+    if len(matches) != 1:
+        raise ValueError("Unknown or ambiguous plan reference.")
+    row = matches[0]
+    return _plan({key: value for key, value in row.items() if key != "event"})
+
+
+def _legacy_t2_plan(plan_id: str) -> bool:
+    # Plans written before staged execution have no hashed lifetime. Use the
+    # proposal audit receipt to distinguish old T2 plans from ordinary plans.
+    path = RUN_DIR / "audit.jsonl"
+    if not path.exists():
+        return False
+    with journal("audit.jsonl") as stream:
+        for line in stream:
+            row = json.loads(line)
+            if (row.get("actor") == T2_ACTOR and row.get("tool") == "propose_plan"
+                    and row.get("result", {}).get("plan_id") == plan_id):
+                return True
+    return False
 
 
 def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
@@ -78,7 +121,12 @@ def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
         ):
             raise ValueError("Approval prefix is invalid or ambiguous.")
         age = now() - datetime.fromisoformat(row["created_at"])
-        if not timedelta(0) <= age < TTL:
+        lifetime = TTL
+        if "ttl_seconds" in row:
+            lifetime = timedelta(seconds=row["ttl_seconds"])
+        elif actor == T2_ACTOR and age >= TTL and _legacy_t2_plan(plan_id):
+            lifetime = timedelta(seconds=T2_TTL_SECONDS)
+        if not timedelta(0) <= age < lifetime:
             raise ValueError("Plan expired or dated in the future.")
         if any(r["event"] == "approval" and r["id"] == plan_id for r in rows):
             raise ValueError("Plan already used.")
@@ -87,7 +135,7 @@ def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
         if consume:
             append(stream, {"event": "approval", "id": plan_id, "sha256": approval_hash,
                             "ts": now().isoformat(), "actor": actor})
-        return Plan(**content, sha256=row["sha256"])
+        return _plan({**content, "sha256": row["sha256"]})
 
 
 def _unique_prefix(rows: Iterator[Data] | list[Data], plan_id: str, sha256: str,

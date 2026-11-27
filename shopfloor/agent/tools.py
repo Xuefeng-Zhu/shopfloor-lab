@@ -174,7 +174,9 @@ def validate_action(action: str, params: Data) -> Data:
 
 @audited
 def propose_plan(action: str, params: Data, *, actor: str = "local") -> Plan:
-    return ledger.create(action, {**validate_action(action, params), "target": target()})
+    ttl = ledger.T2_TTL_SECONDS if actor == ledger.T2_ACTOR else None
+    return ledger.create(action, {**validate_action(action, params), "target": target()},
+                         ttl_seconds=ttl)
 
 
 @audited

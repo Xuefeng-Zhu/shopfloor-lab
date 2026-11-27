@@ -108,3 +108,32 @@ and stopped at the approval gate. The selected offer, Spend $75, save $12,
 returned **Run it live (sized)** with +6.40% revenue lift and a +6.23% margin
 CI lower bound. The plan calls for 114,304 exposed shoppers and 126 days at
 the rehearsal's enrollment pace.
+
+## Track 2 Smoke runner
+
+Export the Smoke Flagsmith Admin credentials and server-side SDK key before
+running these commands. Proposal generation also needs the Vertex environment.
+Use the same GitHub approval issue throughout. Set `GITHUB_TOKEN` if the issue
+requires authentication to read.
+
+```sh
+.venv/bin/python -m scripts.t2_live_run --repo OWNER/REPO --issue NUMBER --stage propose
+.venv/bin/python -m scripts.t2_live_run --repo OWNER/REPO --issue NUMBER --stage apply --plan CREATE_PLAN_ID
+.venv/bin/python -m scripts.t2_live_run --repo OWNER/REPO --issue NUMBER --stage kill --plan KILL_PLAN_ID
+```
+
+Post the printed `approve HASH_PREFIX` command on the issue after reviewing
+each plan. Apply and kill each check the issue once and return exit code 3
+with `not yet approved` when the approval is missing. Rerun the same command
+after approval. Apply starts the experiment, sends Smoke traffic, and refreshes
+the margin results. Run kill only if apply prints a kill-switch plan. Kill
+disables enrollment, verifies five SDK identities, and completes with control.
+
+Track 2 plans have a six-hour approval window from proposal. Other plans keep
+the 30-minute default. You can start at apply using a saved, unused Track 2
+create-and-start plan from an earlier invocation. `--plan` accepts a full
+plan ID or a unique ID or SHA-256 prefix of at least eight characters.
+The staged commands share `runs/agent/t2-state.json` and append to the same
+timestamped Markdown timeline. Omit `--stage` and `--plan` to run the original
+flow, which polls for both approvals. Add `--dry-run` to simulate the flow
+offline with automatic fake approvals.
