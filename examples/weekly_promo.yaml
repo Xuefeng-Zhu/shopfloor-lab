@@ -1,0 +1,26 @@
+flag_key: weekly_promo
+control_key: control
+variant_key: bogo_half
+offers:
+  control:
+    label: Spend $50, save $10
+    threshold: 50
+    discount: 10
+  bogo_half:
+    label: 2nd item half price
+    multibuy_discount: 0.50
+    eligible: [dairy, bakery, snacks, beverages, frozen]
+primary:
+  event: purchase
+  direction: increase
+guardrails:
+  - event: gross_margin
+    direction: increase
+    tolerance: 0.01
+secondary:
+  - event: store_visit
+    direction: increase
+mde: 0.03
+alpha: 0.05
+power: 0.80
+behaviour_model: ../data/behaviour/cloudflare__clef-flash.json

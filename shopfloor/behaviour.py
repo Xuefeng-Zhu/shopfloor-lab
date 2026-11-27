@@ -48,9 +48,20 @@ def baseline_padding_rate(gap: float, proneness: float) -> float:
 
 
 class BehaviourTable:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, validate: bool = False):
         data = json.loads(path.read_text())
         self.model = data["model"]
+        if validate:
+            if not isinstance(self.model, str) or not self.model.strip():
+                raise ValueError("model must be a nonempty name")
+            for section in ("visit", "padding", "bogo"):
+                for row in data[section]:
+                    p = row["p"]
+                    if type(p) not in (int, float) or not 0 <= p <= 1:
+                        raise ValueError(f"{section} probabilities must be in [0, 1]")
+            for row in data["padding"]:
+                if not np.isfinite(row["gap"]):
+                    raise ValueError("padding gaps must be finite")
         visit_logits = {
             (r["deal"], r["sens"], r["hh"], r["dist"], r["promo"]): _logit(r["p"])
             for r in data["visit"]

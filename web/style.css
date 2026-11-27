@@ -93,3 +93,5 @@ footer { border-top: 1px solid var(--line); padding-top: 10px; }
   border-radius: 999px;
   padding: .2rem .55rem;
 }
+
+.report-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }

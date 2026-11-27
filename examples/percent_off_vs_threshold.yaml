@@ -1,0 +1,26 @@
+flag_key: basket_offer
+control_key: control
+variant_key: ten_percent_off
+offers:
+  control:
+    label: Spend $50, save $10
+    threshold: 50
+    discount: 10
+  ten_percent_off:
+    label: 10% off the basket
+    percent_off: 0.10
+primary:
+  event: purchase
+  direction: increase
+guardrails:
+  - event: gross_margin
+    direction: increase
+    tolerance: 0.02
+  - event: store_visit
+    aggregation: occurrence
+    direction: increase
+    tolerance: 0.01
+mde: 0.03
+alpha: 0.05
+power: 0.80
+behaviour_model: ../data/behaviour/cloudflare__clef-flash.json

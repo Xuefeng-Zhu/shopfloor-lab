@@ -40,6 +40,11 @@
     </div>
     <section class="metrics" id="metrics" aria-label="Cumulative full experiment results"></section>
     <p class="status" id="status" role="status"></p>
+    <div class="report-picker">
+      <label for="rehearsal-file">Load rehearsal report</label>
+      <input id="rehearsal-file" type="file" accept=".json,application/json">
+      <small id="rehearsal-status" role="status"></small>
+    </div>
   </main>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-top"><p class="eyebrow">BEHIND THE REPLAY</p><button type="button" id="close-guide" aria-label="Close help">×</button></div>
@@ -56,6 +61,11 @@
     <h2 id="decision"></h2>
     <p class="verdict" id="verdict"></p>
     <div class="results" id="results"></div>
+    <section id="rehearsal-report" class="result" aria-labelledby="rehearsal-title" hidden>
+      <div><span id="rehearsal-title"></span><strong id="rehearsal-decision"></strong></div>
+      <small id="rehearsal-reason"></small>
+      <small id="rehearsal-power"></small>
+    </section>
     <footer><small>Assigned by Flagsmith Experimentation<span id="score-source"></span></small><button type="button" id="replay">Replay</button></footer>
   </dialog>
 </body>

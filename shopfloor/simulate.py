@@ -11,6 +11,7 @@ import pandas as pd
 
 from . import config as c
 from .assign import Assigner
+from .behaviour import BehaviourTable
 from .choice import Basket, choose_basket, visit_probability
 from .population import population, shopper_traits
 
@@ -20,6 +21,7 @@ COLUMNS = ["shopper_id", "variant", "visits", "revenue", "margin", "items",
 
 def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
              seed: int = 7, *,
+             behaviour: BehaviourTable | None = None,
              on_visit: Callable[[str, int, Basket], None] | None = None) -> pd.DataFrame:
     if shoppers < 1 or days < 1 or mode not in ("aa", "ab"):
         raise ValueError("Use positive shoppers and days and mode aa or ab.")
@@ -38,6 +40,15 @@ def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
                  *(identity[name] for name in COLUMNS[6:])] for shopper, identity in zip(cohort, traits)]
         promotions = [row[1] if mode == "ab" or assigner.kill_switch else c.CONTROL
                       for row in rows]
+        visit_promos = []
+        for promo in promotions:
+            offer = assigner.promo_config.get(promo, {})
+            if "threshold" in offer:
+                visit_promos.append(c.CONTROL)
+            elif "multibuy_discount" in offer:
+                visit_promos.append(c.VARIANT)
+            else:
+                visit_promos.append("none")
         for day in range(days):
             assigner.check_kill_switch()
             if c.CALIBRATION is None:
@@ -47,12 +58,16 @@ def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
                 weather = weather_rng.normal(0, c.WEEKLY_WEATHER_SD)
             noise = visits_rng.normal(0, c.VISIT_NOISE_SD, len(cohort))
             draws = visits_rng.random(len(cohort))
-            for shopper, row, promo, shock, draw in zip(cohort, rows, promotions, noise, draws):
-                if draw >= visit_probability(shopper, promo, day, weather, shock):
+            for shopper, row, promo, visit_promo, shock, draw in zip(
+                cohort, rows, promotions, visit_promos, noise, draws
+            ):
+                if draw >= visit_probability(shopper, visit_promo, day, weather, shock,
+                                             behaviour=behaviour):
                     continue
                 row[2] += 1
                 assigner.track("store_visit", shopper.id)
-                basket = choose_basket(shopper, promo, baskets_rng, assigner.promo_config)
+                basket = choose_basket(shopper, promo, baskets_rng, assigner.promo_config,
+                                       behaviour=behaviour)
                 if on_visit is not None:
                     on_visit(shopper.id, day, basket)
                 if basket.items:

@@ -6,7 +6,7 @@ import numpy as np
 from scipy.special import expit
 
 from . import config as c
-from .behaviour import baseline_padding_rate, load_behaviour
+from .behaviour import BehaviourTable, baseline_padding_rate, load_behaviour
 from .population import Shopper
 
 CATEGORY_NAMES, LOW, HIGH, MARGIN, PROMOTED = (np.array(column) for column in zip(*c.CATEGORIES))
@@ -38,8 +38,10 @@ def visit_base_utility(shopper: Shopper) -> float:
 
 
 def visit_probability(shopper: Shopper, promo: str, day: int,
-                      weather: float = 0, noise: float = 0) -> float:
-    behaviour = load_behaviour()
+                      weather: float = 0, noise: float = 0, *,
+                      behaviour: BehaviourTable | None = None) -> float:
+    if behaviour is None:
+        behaviour = load_behaviour()
     if promo == "none":
         shift = 0.0
     elif behaviour is not None:
@@ -68,7 +70,8 @@ def category_probabilities(affinities, price_sensitivity, prices):
 
 
 def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator,
-                  promo_config: dict = c.PROMO_CONFIG) -> Basket:
+                  promo_config: dict = c.PROMO_CONFIG, *,
+                  behaviour: BehaviourTable | None = None) -> Basket:
     mean = c.BASE_ITEMS + c.ITEMS_PER_PERSON * shopper.household_size
     if c.BASKET_OVERDISPERSION is not None:
         # Apply the mean-one household factor to units beyond the required first unit.
@@ -91,12 +94,14 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator,
     probabilities = category_probabilities(shopper.affinities, shopper.price_sensitivity, prices)
     quantities = rng.multinomial(count, probabilities)
 
-    behaviour = load_behaviour()
+    if behaviour is None:
+        behaviour = load_behaviour()
+    offer = promo_config.get(promo, {})
     discount = 0.0
     padded_to_threshold = False
     took_second_unit = False
-    if promo == c.CONTROL:
-        threshold = promo_config[c.CONTROL]["threshold"]
+    if "threshold" in offer:
+        threshold = offer["threshold"]
         gross = round(float(quantities @ prices), 2)
         proneness = shopper.deal_proneness * (1.0 if shopper.deal_type == "threshold" else 0.5)
         probability = (
@@ -110,9 +115,8 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator,
                 quantities[rng.choice(options, p=available / available.sum())] += 1
                 padded_to_threshold = round(float(quantities @ prices), 2) >= threshold
         if round(float(quantities @ prices), 2) >= threshold:
-            discount = promo_config[c.CONTROL]["discount"]
-    elif promo == c.VARIANT:
-        offer = promo_config[c.VARIANT]
+            discount = offer["discount"]
+    elif "multibuy_discount" in offer:
         promoted = PROMOTED if promo_config is c.PROMO_CONFIG else np.isin(CATEGORY_NAMES, offer["eligible"])
         if behaviour is None:
             affinity = 1.0 if shopper.deal_type == "multibuy" else 0.5
@@ -130,6 +134,9 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator,
         discount = round(float(((quantities // 2) * promoted) @ prices) * offer["multibuy_discount"], 2)
 
     gross = round(float(quantities @ prices), 2)
+    if "percent_off" in offer:
+        eligible = np.isin(CATEGORY_NAMES, offer.get("eligible", CATEGORY_NAMES))
+        discount = round(float((quantities * eligible) @ prices) * offer["percent_off"], 2)
     return Basket(gross, discount, round(gross - discount, 2),
                   round(float(quantities @ (prices * MARGIN)) - discount, 2),
                   int(quantities.sum()), tuple(quantities * prices),

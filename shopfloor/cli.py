@@ -72,3 +72,31 @@ def power(
         raise typer.BadParameter(str(error)) from error
     typer.echo(f"{per_arm:,} exposed shoppers per arm ({2 * per_arm:,} total) "
                f"for {mde:.1%} MDE at {c.POWER:.0%} power")
+
+
+class RehearsalBackend(str, Enum):
+    offline = "offline"
+    flagsmith = "flagsmith"
+
+
+@app.command()
+def rehearse(
+    config: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    backend: RehearsalBackend = RehearsalBackend.offline,
+    days: Annotated[int, typer.Option(min=1)] = c.RUN_DAYS,
+    shoppers: Annotated[int, typer.Option(min=1)] = c.RUN_SHOPPERS,
+    seed: Annotated[int, typer.Option(min=0)] = 7,
+    out: Annotated[Path | None, typer.Option(dir_okay=False)] = None,
+) -> None:
+    """Rehearse a YAML-defined experiment on calibrated synthetic shoppers."""
+    from .rehearsal_config import load_config
+    from .rehearse import rehearse as run_rehearsal
+
+    if out is not None and out.suffix != ".md":
+        raise typer.BadParameter("Use a .md filename for the report.", param_hint="--out")
+    try:
+        markdown, path = run_rehearsal(load_config(config), backend.value, shoppers, days, seed, out)
+    except (ValueError, OSError, UnicodeError) as error:
+        raise typer.BadParameter(str(error)) from error
+    typer.echo(markdown)
+    typer.echo(f"Reports written to {path} and {path.with_suffix('.json')}")

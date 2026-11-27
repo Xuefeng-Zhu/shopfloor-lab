@@ -1,9 +1,51 @@
 # Shopfloor Lab
 
-Shopfloor Lab runs one experiment on a **simulated** retail store. It compares
-`spend50_save10` (spend $50, save $10) with `bogo_half` (the second item in a
-promoted category is half price). Simulated results describe the assumptions
-in the model. They provide no evidence about real shoppers.
+## Rehearse your own experiment
+
+Shopfloor rehearses a two-arm retail experiment with calibrated synthetic
+shoppers. Use the expected effects, guardrails and sample size to assess the
+design before enrolling real shoppers. The results describe the simulator.
+
+1. Copy [weekly_promo.yaml](examples/weekly_promo.yaml) or
+   [percent_off_vs_threshold.yaml](examples/percent_off_vs_threshold.yaml).
+   Set your flag and arm keys, offers, metrics, relative MDE, alpha and power.
+   Set `behaviour_model` to a table path relative to the YAML file.
+2. Run offline with the prepared virtual environment.
+
+   ```sh
+   .venv/bin/python -m shopfloor rehearse --config examples/weekly_promo.yaml --backend offline
+   ```
+
+   The defaults are 30,000 generated shoppers, 14 days and seed 7. Use
+   `--shoppers`, `--days` and `--seed` to override them. For an
+   instrumentation check in a dedicated Flagsmith environment, see the
+   [Flagsmith rehearsal setup](docs/FLAGSMITH.md#rehearsal-backend).
+3. Read the printed report or open `report.md` and `report.json` in the
+   generated `runs/` directory. Set `--out runs/my-rehearsal/report.md` to
+   choose the path. In the [replay UI](#visual-replay), choose **Load rehearsal
+   report** and select the JSON file. The end card shows the loaded experiment's
+   verdict and power plan alongside the recorded replay results.
+
+Each arm accepts a labeled offer with `threshold` and `discount`,
+`multibuy_discount` and `eligible` categories, or `percent_off` and optional
+`eligible` categories. Percent-off is a fraction of eligible basket spend and
+has zero modeled visit lift. The threshold and multibuy offers use the modeled
+visit shifts for their respective offer types.
+
+Metrics use `event` and `direction` (`increase` or `decrease`).
+`purchase` and `gross_margin` default to `sum`. `store_visit` defaults to
+`occurrence` (at least one visit) and also supports `count`. Each guardrail
+adds a nonnegative relative `tolerance`. Optional `secondary` metrics appear
+in the report without affecting the verdict.
+
+The power plan uses the primary outcome's shopper-level variance, including
+zero outcomes for enrolled nonvisitors. The day estimate uses independent
+cohorts at the rehearsal's enrollment pace, with a full follow-up window
+for each cohort. Use your expected live enrollment pace to interpret it.
+The report shows Welch intervals for the difference, scaled by the
+absolute control mean for relative lifts. A live verdict requires an
+expected primary lift at least as large as the MDE, passing checks, enough
+enrollment and guardrail intervals within tolerance.
 
 ## Choice model and ground truth
 
@@ -32,7 +74,7 @@ planned sample, horizon, and decision rule.
 ## Run locally
 
 Use the prepared `.venv` with Flagsmith Python SDK 6.7.0, NumPy, SciPy,
-pandas, pytest, Typer, and Rich.
+pandas, pytest, Typer, Rich, and PyYAML.
 
 ```sh
 run=$(.venv/bin/python -m shopfloor simulate --backend local --mode ab --shoppers 30000 --days 14 --seed 7)

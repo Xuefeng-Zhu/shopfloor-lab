@@ -7,6 +7,34 @@ key from `.env` for simulation. For the scripts below, set
 used in Admin API URLs, or pass it with `--env`. The scripts accept
 `FLAGSMITH_API_TOKEN` for environments without sandbox-injected auth.
 
+## Rehearsal backend
+
+`python -m shopfloor rehearse --backend offline --config examples/weekly_promo.yaml`
+uses local 50/50 assignment and skips instrumentation. To exercise the
+integration, use `--backend flagsmith` with a dedicated test environment
+and a running 50/50 experiment. Set `FLAGSMITH_ENVIRONMENT_KEY` for SDK
+local evaluation, and set `FLAGSMITH_ENVIRONMENT_ID` and
+`FLAGSMITH_API_TOKEN` for read-only Admin API access to the same environment.
+`FLAGSMITH_API_URL` and `FLAGSMITH_ADMIN_API_URL` override the respective
+API base URLs.
+
+Use the Flagsmith flag name and SDK variant keys in YAML. The weekly
+promo's control variant key is `control` and its served value is
+`spend50_save10`. Configure the eligible synthetic traits and rollout so
+all shoppers in scope can enroll. The rehearsal applies its YAML offers
+to those assignments. The `promo_config` and `promo_kill_switch` flags
+described below apply to the legacy weekly-promo simulation commands.
+
+The Flagsmith rehearsal emits synthetic exposures and `purchase`,
+`gross_margin`, and `store_visit` events in wall-clock time, using
+a fresh `shopfloor-rehearsal-` identity namespace per run. Use a test
+experiment to keep those events out of production results. The report
+checks that both configured arms were served, counts queued and HTTP-accepted
+events by type, and compares event names and aggregations with metrics
+attached to the resolved experiment via Admin API GET requests. Event
+acceptance measures SDK delivery to the event API. Warehouse processing is
+asynchronous. [Flagsmith experiment setup](https://docs.flagsmith.com/experimentation/set-up-with-a-coding-agent)
+
 ## Flags and targeting
 
 | Feature | Use |
