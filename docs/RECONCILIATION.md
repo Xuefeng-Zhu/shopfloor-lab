@@ -23,6 +23,8 @@ Arm order is control, bogo_half. Flagsmith snapshot as of 2026-11-27T06:25:34.56
 | store_visit mean | 0.614360 / 0.622719 | 0.614360 / 0.622719 | 0.000000 / 0.000000 |
 | store_visit lift and CI | +1.361% [-0.530, +3.252] | +1.361% [-0.543, +3.264] | +0.000pp [-0.013, +0.013] |
 
+Experiment 956's original instrumentation check failed because its process lacked the required Admin API environment or token setting. The reconciliation compares the stored local report with the API readout and preserves that original instrumentation result.
+
 The Development A/A used the Flagsmith rehearsal backend with 30,000 generated shoppers, 14 simulated days and seed 11. The 50/50 flag served the same `spend50_save10` offer in both arms. Local instrumentation passed, and the experiment completed with control. The first enrollment attempt saw no active rollout in the SDK and sent zero events. A rollout readiness check preceded the recorded cohort. The pre-completion snapshot undercounted outcome sums despite matching exposure counts. The final snapshot below matches the local means and point lifts.
 
 ## Experiment 1026
@@ -43,5 +45,3 @@ Arm order is a (Flagsmith control), b. Flagsmith snapshot as of 2026-11-27T06:52
 | store_visit metric n | 13,566 / 13,334 | 13,566 / 13,334 | +0 / +0 |
 | store_visit mean | 0.635928 / 0.633193 | 0.635928 / 0.633193 | 0.000000 / 0.000000 |
 | store_visit lift and CI | -0.430% [-2.240, +1.380] | -0.430% [-2.236, +1.376] | +0.000pp [+0.004, -0.004] |
-
-Experiment 956's original instrumentation check failed because its process lacked the required Admin API environment or token setting. The reconciliation compares the stored local report with the API readout and preserves that original instrumentation result.

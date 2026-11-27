@@ -1,10 +1,47 @@
 # Smoke demo transcript
 
-**Approximate total 3,405 tokens** by UTF-8 bytes ÷ 4.
-Recorded command output 7,791 bytes (≈1,948 tokens), including
-7,081 stdout bytes and 710 stderr bytes. SKILL.md 5,829 bytes (≈1,458 tokens).
-Counts cover the recorded demo commands and validators, excluding tool envelopes.
-Early outputs and counts were reconstructed from terminal captures.
+| Measured with `o200k_base` | Tokens |
+| --- | ---: |
+| Current `SKILL.md` | 788 |
+| Recorded output blocks in the T4 transcript | 1,363 |
+| Five Smoke reads with `--jq` | 197 |
+| Same five Smoke reads with full `--json` | 2,025 |
+
+## Read-only token benchmark
+
+Measured stdout from paired Flagsmith CLI GETs in Smoke on 2026-11-27 with
+`tiktoken` 0.14.0 and `o200k_base`. Shaping reduced output by **90.3%**.
+Each pair used the same endpoint and context. The historical transcript count
+covers 38 visible stdout/stderr blocks, dedented and tokenized one block at a time.
+Steps 8, 22, 23, and 36 have byte counts but no saved output text. The counts
+exclude those outputs, command text, and agent or tool-envelope overhead.
+
+| Smoke GET | Shaped | Full |
+| --- | ---: | ---: |
+| Environment | 16 | 159 |
+| Experiment list | 37 | 853 |
+| Experiment 1233 | 24 | 418 |
+| Metric list | 79 | 398 |
+| Allocation | 41 | 197 |
+
+Run the following, then repeat each command with its `--jq` option and filter
+removed. Pass each stdout string to `tiktoken.get_encoding("o200k_base").encode_ordinary`
+and count the token IDs. For the skill, count the UTF-8 file contents directly.
+
+```sh
+export FLAGSMITH_API_KEY=dummy.injected FLAGSMITH_PROJECT=56693 FLAGSMITH_ENVIRONMENT=HxwrLNtE6oBEBqGbX4kqPG
+flagsmith api "/api/v1/environments/$FLAGSMITH_ENVIRONMENT/" --no-input --json --jq '{id,name,project}'
+flagsmith api "/api/v1/environments/$FLAGSMITH_ENVIRONMENT/experiments/" --no-input --json --jq '{next,results:[.results[]|{id,status,feature:.feature.name}]}'
+flagsmith api "/api/v1/environments/$FLAGSMITH_ENVIRONMENT/experiments/1233/" --no-input --json --jq '{id,status,rollout_decision,rollout_variant}'
+flagsmith api "/api/v1/environments/$FLAGSMITH_ENVIRONMENT/experiment-metrics/" --no-input --json --jq '{next,results:[.results[]|{id,name,event:.definition.event,aggregation,direction}]}'
+flagsmith api "/api/v1/environments/$FLAGSMITH_ENVIRONMENT/featurestates/?feature=306856" --no-input --json --jq '{next,results:[.results[]|{id,enabled,multivariate_feature_state_values:[.multivariate_feature_state_values[]|{multivariate_feature_option,percentage_allocation}]}]}'
+```
+
+## Recorded #1233 lifecycle
+
+The command log below records the original Smoke canary, including the
+pre-manifest helper syntax and post-start key repair. The current skill
+uses manifest approvals and sets the variant key during flag creation.
 
 - **Experiment** 1233, project 56693, Smoke test environment 121297, warehouse 13281.
 - **Decision** Ship the variant after 2,000 synthetic exposures (1,000 per arm), +5% revenue, unchanged margin and visits, and SRM p = 1.

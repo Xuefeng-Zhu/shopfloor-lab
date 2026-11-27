@@ -20,3 +20,5 @@ __pycache__/
 !/runs/agent/
 /runs/agent/*
 !/runs/agent/demo-run.txt
+!/runs/agent/smoke-apply.md
+/plans/
