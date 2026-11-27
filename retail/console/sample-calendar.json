@@ -1,0 +1,25 @@
+{
+  "promos": [
+    {
+      "id": "pantry-week",
+      "name": "Pantry Week",
+      "variant": "pantry_10",
+      "start": "2026-11-23T00:00:00Z",
+      "end": "2026-11-30T00:00:00Z"
+    },
+    {
+      "id": "stock-up",
+      "name": "Stock Up Weekend",
+      "variant": "basket_5",
+      "start": "2026-12-04T00:00:00Z",
+      "end": "2026-12-07T00:00:00Z"
+    },
+    {
+      "id": "winter-pantry",
+      "name": "Winter Pantry",
+      "variant": "pantry_10",
+      "start": "2026-12-14T00:00:00Z",
+      "end": "2026-12-21T00:00:00Z"
+    }
+  ]
+}

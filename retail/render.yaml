@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: retail-flagsmith
+    runtime: image
+    image:
+      url: docker.io/flagsmith/flagsmith:latest
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FLAGSMITH_DOMAIN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: ORGANISATION_NAME
+        value: Retail Store
+      - key: PROJECT_NAME
+        value: Retail Store
+      - key: ALLOW_ADMIN_INITIATION_VIA_CLI
+        value: "true"
+      - key: ENABLE_ADMIN_ACCESS_USER_PASS
+        value: "true"
+      - key: ALLOW_ADMIN_INITIATION_VIA_URL
+        value: "false"
+      - key: COOKIE_AUTH_ENABLED
+        value: "false"
+      - key: CORS_ORIGIN_ALLOW_ALL
+        value: "false"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: USE_POSTGRES_FOR_ANALYTICS
+        value: "true"
+      - key: EXPERIMENTATION_ENABLED
+        value: "false"
+      - key: GUNICORN_TIMEOUT
+        value: "300"
+  - type: web
+    name: retail-console
+    runtime: static
+    autoDeployTrigger: "off"
+    buildCommand: "true"
+    staticPublishPath: ./retail/console

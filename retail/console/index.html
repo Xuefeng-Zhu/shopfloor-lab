@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retail Console · Flagsmith</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="console.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="mast">
+      <div>
+        <p class="eyebrow"><span class="pixel"></span> FLAGSMITH / RETAIL EDITION</p>
+        <h1>Retail <span>Console</span></h1>
+      </div>
+      <a id="mode-link" class="button" href="?demo=1">Open demo</a>
+    </header>
+
+    <form id="connection" class="toolbar">
+      <label>Flagsmith base URL <input id="base" type="url" placeholder="http://localhost:8000" required></label>
+      <label>Admin API token <input id="token" type="password" autocomplete="off" required></label>
+      <button id="connect">Connect</button>
+      <button id="disconnect" type="button" hidden>Disconnect</button>
+    </form>
+    <div class="toolbar viewbar">
+      <p id="status" role="status">Connect to a bootstrapped Retail Store project.</p>
+      <label>Environment <select id="environment" disabled><option>store-prod</option></select></label>
+    </div>
+
+    <div class="layout">
+      <section class="panel stores" aria-labelledby="map-title">
+        <div class="section-head">
+          <div>
+            <h2 id="map-title">Store map</h2>
+            <p>Evaluated flags for two sample identities per region and format.</p>
+          </div>
+        </div>
+        <div id="map"><p class="empty">Store evaluations appear after connecting.</p></div>
+      </section>
+
+      <aside>
+        <section class="panel controls">
+          <h2>Promo kill switch</h2>
+          <p id="kill-status" class="switch-status">Awaiting connection</p>
+          <button id="kill" class="danger" disabled>Engage kill switch</button>
+        </section>
+
+        <section class="panel calendar">
+          <h2>Promo calendar</h2>
+          <p>Schedule from <code>promo_calendar</code> · UTC</p>
+          <ol id="timeline" class="timeline"></ol>
+        </section>
+      </aside>
+
+      <section class="panel margin">
+        <div class="section-head">
+          <div>
+            <h2>Margin risk</h2>
+            <p id="report-source">Load a Shopfloor rehearsal report to compare gross margin by segment.</p>
+          </div>
+          <label class="file-label">Rehearsal report JSON <input id="report" type="file" accept=".json,application/json"></label>
+        </div>
+        <div id="risk"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirmation">
+    <h2>Confirm kill-switch change</h2>
+    <p id="change"></p>
+    <pre id="request"></pre>
+    <div class="dialog-actions">
+      <button id="cancel">Cancel</button>
+      <button id="confirm" class="danger">Apply change</button>
+    </div>
+  </dialog>
+</body>
+</html>

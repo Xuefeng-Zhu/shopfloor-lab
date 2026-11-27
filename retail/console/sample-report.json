@@ -1,0 +1,162 @@
+{
+  "segments": {
+    "multibuy_lovers": {
+      "counts": {
+        "control": 7125,
+        "bogo_half": 7246
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 40.996836491228066,
+            "variant_mean": 38.79194038089981,
+            "difference": -2.2048961103282565,
+            "difference_ci": [
+              -4.606268172938173,
+              0.19647595228166015
+            ],
+            "lift": -0.05378210367036563,
+            "ci": [
+              -0.11235667351854718,
+              0.004792466177815924
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 12.09893052631579,
+            "variant_mean": 8.67411951421474,
+            "difference": -3.424811012101051,
+            "difference_ci": [
+              -4.051291770752062,
+              -2.7983302534500396
+            ],
+            "lift": -0.28306725165930263,
+            "ci": [
+              -0.33484709759596487,
+              -0.23128740572264042
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6110877192982456,
+            "variant_mean": 0.6251725089704665,
+            "difference": 0.014084789672220932,
+            "difference_ci": [
+              -0.0018036678396436932,
+              0.029973247184085557
+            ],
+            "lift": 0.023048719893103847,
+            "ci": [
+              -0.0029515694436061815,
+              0.049049009229813874
+            ]
+          }
+        }
+      ]
+    },
+    "large_households": {
+      "counts": {
+        "control": 2053,
+        "bogo_half": 1920
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 51.52657574281539,
+            "variant_mean": 47.873343750000004,
+            "difference": -3.6532319928153854,
+            "difference_ci": [
+              -9.179326049330982,
+              1.872862063700211
+            ],
+            "lift": -0.07089995677278776,
+            "ci": [
+              -0.17814741067110212,
+              0.036347497125526596
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 14.917428153921088,
+            "variant_mean": 10.492661458333332,
+            "difference": -4.424766695587756,
+            "difference_ci": [
+              -5.874340669756313,
+              -2.9751927214191998
+            ],
+            "lift": -0.2966172620328454,
+            "ci": [
+              -0.3937904449174254,
+              -0.19944407914826537
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6030199707744763,
+            "variant_mean": 0.6317708333333333,
+            "difference": 0.02875086255885695,
+            "difference_ci": [
+              -0.0014881308901984296,
+              0.05898985600791233
+            ],
+            "lift": 0.047678126682821745,
+            "ci": [
+              -0.002467797025506766,
+              0.09782405039115026
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "guardrails": [
+    {
+      "event": "gross_margin",
+      "aggregation": "sum",
+      "direction": "increase",
+      "tolerance": 0.01,
+      "estimate": {
+        "control_mean": 12.048661458333335,
+        "variant_mean": 8.614537802607076,
+        "difference": -3.4341236557262587,
+        "difference_ci": [
+          -3.8849753002712313,
+          -2.983272011181286
+        ],
+        "lift": -0.2850211758046436,
+        "ci": [
+          -0.3224404066548179,
+          -0.2476019449544693
+        ]
+      }
+    }
+  ]
+}
