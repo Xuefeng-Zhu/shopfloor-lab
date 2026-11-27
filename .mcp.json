@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shopfloor": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "shopfloor.agent.mcp_server"]
+    }
+  }
+}

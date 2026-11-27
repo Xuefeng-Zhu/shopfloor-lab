@@ -122,6 +122,10 @@ def load_config(path: Path) -> RehearsalConfig:
         raw = yaml.safe_load(path.read_text())
     except (OSError, UnicodeError, yaml.YAMLError) as error:
         raise ValueError(f"Could not read rehearsal config {path}: {error}") from error
+    return parse_config(raw, path.parent)
+
+
+def parse_config(raw: dict, base: Path) -> RehearsalConfig:
     fields(raw, "config", ("flag_key", "control_key", "variant_key", "offers", "primary",
                            "guardrails", "mde", "alpha", "power", "behaviour_model"), ("secondary",))
     flag, control, variant = (string(raw[key], key) for key in ("flag_key", "control_key", "variant_key"))
@@ -145,7 +149,7 @@ def load_config(path: Path) -> RehearsalConfig:
     mde = number(raw["mde"], "mde", 0, exclusive=True)
     alpha = number(raw["alpha"], "alpha", 0, 1, exclusive=True)
     power = number(raw["power"], "power", 0.5, 1, exclusive=True)
-    model_path = path.parent / string(raw["behaviour_model"], "behaviour_model")
+    model_path = base / string(raw["behaviour_model"], "behaviour_model")
     try:
         behaviour = BehaviourTable(model_path, validate=True)
         for deal, sens in product(("neutral", "threshold", "multibuy"), ("low", "high")):

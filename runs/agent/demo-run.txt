@@ -1,0 +1,21 @@
+Generating 4 candidates. Rehearsal uses 15,000 shoppers for 14 days.
+Rehearsing candidate 1/4.
+Rehearsing candidate 2/4.
+Rehearsing candidate 3/4.
+Rehearsing candidate 4/4.
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Candidate ┃ Treatment                     ┃ Verdict  ┃ Primary lift ┃ Margin CI low ┃ Reason                         ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ 1         │ Spend $75, save $12           │ Redesign │ +6.40%       │ +6.23%        │ The simulated enrollment is    │
+│           │                               │          │              │               │ underpowered for the           │
+│           │                               │          │              │               │ preregistered MDE.             │
+│ 3         │ Multi-buy: 15% off Snacks &   │ Redesign │ +6.09%       │ +10.37%       │ The simulated enrollment is    │
+│           │ Beverages                     │          │              │               │ underpowered for the           │
+│           │                               │          │              │               │ preregistered MDE.             │
+│ 2         │ 15% off Bakery & Produce      │ Redesign │ +2.06%       │ +2.95%        │ The simulated enrollment is    │
+│           │                               │          │              │               │ underpowered for the           │
+│           │                               │          │              │               │ preregistered MDE.             │
+│ 4         │ 8% off Entire Basket          │ Redesign │ -2.92%       │ -13.47%       │ Guardrail gross_margin could   │
+│           │                               │          │              │               │ breach its tolerance.          │
+└───────────┴───────────────────────────────┴──────────┴──────────────┴───────────────┴────────────────────────────────┘
+No candidate qualified for live testing. No approval plan was created.

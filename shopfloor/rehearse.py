@@ -188,10 +188,14 @@ def render_report(report):
     return "\n".join(lines) + "\n"
 
 
-def rehearse(config, backend, shoppers, days, seed, out: Path | None):
+def run_report(config: RehearsalConfig, backend: str, shoppers: int, days: int, seed: int) -> dict:
     assigner = OfflineRehearsal(config) if backend == "offline" else FlagsmithRehearsal(config)
     frame = simulate(shoppers, days, assigner, seed=seed, behaviour=config.behaviour)
-    report = build_report(frame, config, assigner, backend, shoppers, days, seed)
+    return build_report(frame, config, assigner, backend, shoppers, days, seed)
+
+
+def rehearse(config, backend, shoppers, days, seed, out: Path | None):
+    report = run_report(config, backend, shoppers, days, seed)
     markdown = render_report(report)
     if out is None:
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")

@@ -8,12 +8,14 @@ import pandas as pd
 import typer
 
 from . import config as c
+from .agent.cli import app as agent_app
 from .analysis import readout
 from .assign import FlagsmithAssigner, LocalAssigner
 from .power import required_per_arm
 from .simulate import simulate as run_simulation, write_run
 
 app = typer.Typer(no_args_is_help=True)
+app.add_typer(agent_app, name="agent")
 
 
 class Backend(str, Enum):

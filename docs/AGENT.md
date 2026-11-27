@@ -1,0 +1,104 @@
+# Track 2 · Shopfloor Agent
+
+Shopfloor Agent generates grocery promo challengers and rehearses each valid, distinct
+offer offline with 15,000 synthetic shoppers over 14 days. It keeps the existing
+spend-$50/save-$10 control, a revenue primary, and a 1% relative gross-margin
+guardrail fixed across candidates. The goal guides challenger generation. The
+CLI checks the schema and the common preregistration, then ranks by verdict,
+guardrail clearance and expected directional primary lift. It saves one plan
+when the leading candidate earns **Run it live**.
+
+The default minimum detectable effect is 3%. The rehearsal can return
+**Redesign** for inadequate enrollment even when the estimated lift and margin
+look favorable. Use `--mde 0.05` if a 5% effect is the experiment's target.
+
+## Generate and review
+
+Run from the repository root. Export the Flagsmith environment, project and
+Admin API token before creating a plan so the approval is bound to the
+intended destination. The existing local `.env` can be loaded in Bash with
+`set -a; source .env; set +a`.
+
+```sh
+.venv/bin/python -m shopfloor agent \
+  --goal "raise net revenue per shopper without dropping gross margin more than 1%" \
+  --model vertex-gemini --candidates 4
+```
+
+Choose a provider with `--model` or `SHOPFLOOR_LLM`. Use
+`provider:model-name` to override a provider's model.
+
+| Provider | Configuration |
+| --- | --- |
+| `vertex-gemini` | Google Application Default Credentials and `google-genai`. Uses `GOOGLE_CLOUD_PROJECT` (default `fb-ailogic26vrt-3334`), the global location, and `VERTEX_GEMINI_MODEL` (default `gemini-4-carbon`). |
+| `openai-compatible` | `OPENAI_BASE_URL` (including the API prefix, typically `/v1`), `OPENAI_API_KEY`, and optionally `OPENAI_MODEL`. |
+| `stub` | Deterministic JSON offers without a provider request. |
+
+Copy the exact approval command from the selected plan after reviewing its
+offer, metrics and destination. The command uses
+`python -m shopfloor agent approve PLAN_ID SHA256 --apply`. Run it in the
+prepared virtual environment. Omitting `--apply` previews the saved plan.
+Approval is single-use and expires 30 minutes after proposal.
+
+Creating an experiment provisions a dedicated multivariate flag with the
+approved offers and creates an inactive 50/50 experiment using the Shopfloor
+Flagsmith metric IDs. Adding `--start` when reviewing a create-only plan
+prints a replacement plan and a new approval command. Review and approve
+that hash to create and start the experiment. A client must evaluate the
+new flag to enroll shoppers. For a measured Shopfloor rehearsal, save the
+plan's rehearsal config, replace `flag_key` with the feature name from the
+apply output, and use the matching behaviour model path relative to the
+saved YAML.
+
+## Watch results and manage rollout
+
+```sh
+.venv/bin/python -m shopfloor agent watch --experiment ID
+```
+
+Watch requests a warehouse refresh and reads the latest available results.
+If results are pending, rerun watch after processing. If the directional
+gross-margin confidence bound falls below the allowed loss, watch proposes
+turning on `promo_kill_switch`. The operator reviews and applies that plan.
+Shopfloor's Flagsmith rehearsal checks this switch at enrollment and during
+simulation. Other flag consumers need their own switch integration.
+
+Use `propose_plan` to stage these actions through MCP or Python.
+
+| Action | Parameters |
+| --- | --- |
+| `create_experiment` | `config` (rehearsal object), `goal`, optional `start` boolean |
+| `set_promo_config` | `config` (legacy `control` and `bogo_half` promo flag config) |
+| `kill_switch_on` / `kill_switch_off` | Optional `experiment_id` for context |
+| `ship_winner` | `experiment_id`, `winner` (`control` or `variant`), `variant_id` for a variant win |
+| `archive_variant` | `experiment_id`, `loser` (`control` or `variant`) |
+
+Shipping a winner proposes a separate archive plan. Archive retires the
+losing arm from traffic by assigning the full allocation to the shipped arm,
+preserving the variant record and its experiment history.
+
+## MCP and audit trail
+
+[.mcp.json](../.mcp.json) configures the stdio server for Claude Code.
+For Codex, add the server from the repository root, using absolute paths if
+you launch Codex from elsewhere.
+
+```sh
+codex mcp add shopfloor -- .venv/bin/python -m shopfloor.agent.mcp_server
+```
+
+Launch with the same Flagsmith environment variables as the CLI. MCP tools
+can browse flags, read or refresh results, rehearse and propose plans.
+`approve_and_apply` requires the displayed hash and a human-entered copy
+through MCP form elicitation. If the client lacks elicitation support, use
+the terminal approval command.
+
+Plans and approval receipts are appended to `runs/agent/plans.jsonl`.
+Each tool call records its timestamp, actor, arguments and result summary
+in `runs/agent/audit.jsonl`. A confirmed approval is consumed before the
+first HTTP operation. If Flagsmith fails partway through, inspect the
+remote state before preparing a new plan. A failed request can leave a
+new flag or an inactive experiment behind.
+
+The [Vertex smoke run](../runs/agent/demo-run.txt) screened four candidates
+and reached the qualification gate. All four returned **Redesign**.

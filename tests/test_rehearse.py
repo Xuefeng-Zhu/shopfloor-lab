@@ -90,7 +90,9 @@ def test_flagsmith_instrumentation_counts_accepted_events(monkeypatch):
         )
         return SimpleNamespace(get_flag=lambda key: flag)
 
+    switch = SimpleNamespace(enabled=False)
     client = SimpleNamespace(
+        get_environment_flags=lambda: SimpleNamespace(get_flag=lambda key: switch),
         _event_processor=SimpleNamespace(_session=SimpleNamespace(hooks=hooks)),
         get_identity_flags=identity_flags,
         track_exposure_event=lambda **kwargs: exposures.append(kwargs),
@@ -132,3 +134,8 @@ def test_flagsmith_instrumentation_counts_accepted_events(monkeypatch):
     result = assigner.instrumentation(counts)
     assert result["status"] == "passed"
     assert result["events_sent"] == dict(zip(EVENTS, (2, 1, 1, 1)))
+
+    switch.enabled = True
+    with pytest.raises(ValueError, match="kill switch"):
+        assigner.variant("three")
+    assert len(exposures) == 2

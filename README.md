@@ -47,6 +47,22 @@ absolute control mean for relative lifts. A live verdict requires an
 expected primary lift at least as large as the MDE, passing checks, enough
 enrollment and guardrail intervals within tolerance.
 
+## Track 2 · Shopfloor Agent
+
+Generate promo candidates with Vertex Gemini or an OpenAI-compatible provider.
+The agent rehearses each valid offer offline and presents a ranked table. A
+candidate that passes the rehearsal earns a local Flagsmith experiment plan.
+A human reviews its terms and approves the exact plan hash before any rollout
+change. Watching live results can propose a kill switch for a margin breach
+and also stops for approval.
+
+```sh
+.venv/bin/python -m shopfloor agent --goal "raise net revenue per shopper without dropping gross margin more than 1%" --candidates 4
+```
+
+See [Shopfloor Agent](docs/AGENT.md) for provider setup, CLI and MCP approval,
+and the audit trail.
+
 ## Choice model and ground truth
 
 A seeded population varies in distance, household size, income, price

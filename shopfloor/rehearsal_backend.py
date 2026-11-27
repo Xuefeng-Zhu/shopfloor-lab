@@ -92,9 +92,16 @@ class FlagsmithRehearsal(FlagsmithAssigner):
         pass
 
     def check_kill_switch(self):
-        pass
+        flags = self.client.get_environment_flags()
+        try:
+            enabled = flags.get_flag("promo_kill_switch").enabled
+        except FlagsmithFeatureDoesNotExistError:
+            return
+        if enabled:
+            raise ValueError("Promo kill switch is on. Run ended without a readout.")
 
     def variant(self, shopper_id, traits=None):
+        self.check_kill_switch()
         identifier = f"{self.namespace}-{shopper_id}"
         try:
             flag = self.client.get_identity_flags(identifier, traits).get_flag(self.config.flag_key)

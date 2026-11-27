@@ -1,0 +1,85 @@
+"""Local, append-only plan and approval journal."""
+
+import fcntl
+import hashlib
+import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
+from hmac import compare_digest
+from pathlib import Path
+from typing import Any, TextIO
+from uuid import uuid4
+
+Data = dict[str, Any]
+RUN_DIR = Path("runs/agent")
+TTL = timedelta(minutes=30)
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def canonical(value: object) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def digest(value: object) -> str:
+    return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Plan:
+    id: str
+    action: str
+    params: Data
+    created_at: str
+    sha256: str
+
+
+@contextmanager
+def journal(name: str) -> Iterator[TextIO]:
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    with (RUN_DIR / name).open("a+", encoding="utf-8") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        stream.seek(0)
+        yield stream
+
+
+def append(stream: TextIO, row: Data) -> None:
+    stream.write(canonical(row) + "\n")
+    stream.flush()
+    os.fsync(stream.fileno())
+
+
+def create(action: str, params: Data) -> Plan:
+    content = {"id": uuid4().hex, "action": action, "params": params, "created_at": now().isoformat()}
+    plan = Plan(**content, sha256=digest(content))
+    with journal("plans.jsonl") as stream:
+        append(stream, {"event": "plan", **asdict(plan)})
+    return plan
+
+
+def authorize(plan_id: str, approval_hash: str, *, consume: bool, actor: str,
+              target: Data) -> Plan:
+    with journal("plans.jsonl") as stream:
+        rows = [json.loads(line) for line in stream]
+        row = next((r for r in rows if r["event"] == "plan" and r["id"] == plan_id), None)
+        if row is None:
+            raise ValueError("Unknown plan.")
+        content = {key: value for key, value in row.items() if key not in ("event", "sha256")}
+        if (not approval_hash.isascii() or not compare_digest(row["sha256"], approval_hash)
+                or digest(content) != row["sha256"]):
+            raise ValueError("Approval hash does not match the plan.")
+        if now() >= datetime.fromisoformat(row["created_at"]) + TTL:
+            raise ValueError("Plan expired.")
+        if any(r["event"] == "approval" and r["id"] == plan_id for r in rows):
+            raise ValueError("Plan already used.")
+        if row["params"]["target"] != target:
+            raise ValueError("Flagsmith target changed since proposal.")
+        if consume:
+            append(stream, {"event": "approval", "id": plan_id, "sha256": approval_hash,
+                            "ts": now().isoformat(), "actor": actor})
+        return Plan(**content, sha256=row["sha256"])
