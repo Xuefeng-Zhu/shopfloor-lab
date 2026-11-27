@@ -54,10 +54,31 @@ Approval command: python -m shopfloor agent approve 1dd3fcb1d6fb41e0866442e9f8d7
 Plan generation took **9.00 seconds** after candidate selection. The operator
 file was requested for the separate approval step.
 
-## Approval, readback, and cleanup
+## First attempt failed
 
-The CLI tests cover stdin and operator-file approval against an HTTP fixture.
-The live Smoke run is pending the operator-supplied approval file.
+Frank approved the initial draft. Flagsmith returned HTTP 400 on the experiment
+POST after creating the project feature `307430` and treatment option `38272`.
+The adapter sent Development metric IDs `954–956` to Smoke. Read-only API
+checks confirmed that Smoke uses `957–959` for purchase (sum), gross margin
+(sum), and store visit (occurrence). Each Development ID returned HTTP 404
+when queried in Smoke, and the Smoke experiment listing contained no entry for
+the failed plan. The original POST response body was unavailable.
+
+Deleting orphan feature `307430` returned HTTP 204. A follow-up GET returned
+HTTP 404. The adapter now resolves the target environment's metrics before
+creating resources and records IDs from partial writes in the audit if apply
+fails.
+
+## Replacement draft
+
+The replacement was generated using the proposal above with identical params.
+It remains unapplied and requires its own approval.
+
+```text
+id: 2570ca1cd95a4ca5a1dae2433eaae8a5
+sha256: 485cfa134c0d26b5a22115481d5bb72ede79b6ccc600ae0394eeabaa82e9d407
+created_at: 2026-11-27T13:50:19.184237+00:00
+```
 
 ## Manual UI work represented by the plan
 

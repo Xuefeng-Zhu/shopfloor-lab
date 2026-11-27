@@ -1,22 +1,35 @@
 """Flagsmith Admin API adapter for approved actions."""
 
 import os
+import re
 from collections.abc import Iterator
-from urllib.parse import quote, urljoin, urlsplit
+from functools import cached_property
+from urllib.parse import quote, quote_plus, urljoin, urlsplit
 
 import requests
 
 from scripts.flagsmith_admin import METRIC_IDS as SHOPFLOOR_METRIC_IDS, PROJECT
 
+from ..rehearsal_config import DEFAULT_AGGREGATION
 from .ledger import Data, Plan, canonical
 
 METRIC_IDS = dict(zip(("purchase", "gross_margin", "store_visit"), SHOPFLOOR_METRIC_IDS))
+METRIC_AGGREGATIONS = {"purchase": "sum", "gross_margin": "sum", "store_visit": "occurrence"}
 
 
 class AdminHTTPError(ValueError):
-    def __init__(self, method: str, status: int) -> None:
-        super().__init__(f"Flagsmith {method} failed (HTTP {status}).")
+    def __init__(self, method: str, status: int, path: str, body: str) -> None:
         self.status = status
+        self.path = path.partition("?")[0]
+        for name in ("FLAGSMITH_API_TOKEN", "FLAGSMITH_API_KEY"):
+            if secret := os.getenv(name):
+                for value in {secret, quote(secret, safe=""), quote_plus(secret)}:
+                    body = body.replace(value, "[redacted]")
+        body = re.sub(r'(?i)\b(Bearer|Token|Basic)\s+[\w.+/=-]+', r'\1 [redacted]', body)
+        body = " ".join("".join(char if char.isprintable() else " " for char in body).split())
+        self.body = body[:297] + "..." if len(body) > 300 else body
+        detail = f" {self.body}" if self.body else ""
+        super().__init__(f"Flagsmith {method} failed (HTTP {status}) at /{self.path}.{detail}")
 
 
 def target() -> Data:
@@ -33,6 +46,7 @@ class Admin:
         self.features = f"projects/{destination['project']}/features/"
         self.environment = destination["environment"]
         self.base = f"environments/{quote(self.environment, safe='')}"
+        self.created_resources: dict[str, int] = {}
 
     @property
     def experiments(self) -> str:
@@ -50,7 +64,7 @@ class Admin:
         except requests.RequestException:
             raise ValueError(f"Flagsmith {method} could not reach the Admin API.") from None
         if not 200 <= response.status_code < 300:
-            raise AdminHTTPError(method, response.status_code)
+            raise AdminHTTPError(method, response.status_code, path, response.text)
         return response.json() if response.content else None
 
     def listing(self, path: str) -> Iterator[Data]:
@@ -73,6 +87,24 @@ class Admin:
                 raise ValueError("Flagsmith returned an unexpected pagination link.")
             path = path.split("?", 1)[0] + "?" + parsed.query
 
+    @cached_property
+    def experiment_metrics(self) -> dict[tuple[str, str], list[int]]:
+        if not self.environment:
+            raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID.")
+        metrics = {}
+        for row in self.listing(f"{self.base}/experiment-metrics/"):
+            event = (row.get("definition") or {}).get("event", row.get("event_name"))
+            if isinstance(event, str):
+                metrics.setdefault((event, row["aggregation"]), []).append(row["id"])
+        return metrics
+
+    def metric_id(self, event: str, aggregation: str) -> int:
+        matches = self.experiment_metrics.get((event, aggregation), [])
+        if len(matches) != 1:
+            raise ValueError(f"Expected one Flagsmith metric for {event!r} ({aggregation}) in "
+                             f"the target environment, found {len(matches)}.")
+        return matches[0]
+
     def state(self, feature_id: int) -> Data:
         if not self.environment:
             raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID.")
@@ -87,26 +119,31 @@ class Admin:
         params = plan.params
         config = params["config"]
         path = self.experiments
+        metrics = [config["primary"], *config["guardrails"], *config.get("secondary", [])]
+        metric_ids = [self.metric_id(row["event"], row.get("aggregation", DEFAULT_AGGREGATION[row["event"]]))
+                      for row in metrics]
         control = canonical(config["offers"][config["control_key"]])
         variant = canonical(config["offers"][config["variant_key"]])
         feature = self.call("POST", self.features, {
             "name": f"{config['flag_key']}_agent_{plan.id}", "type": "MULTIVARIATE",
             "default_enabled": False, "initial_value": control,
         })
+        self.created_resources["feature_id"] = feature["id"]
         option = self.call("POST", f"{self.features}{feature['id']}/mv-options/", {
             "feature": feature["id"], "type": "unicode", "string_value": variant,
             "key": config["variant_key"], "default_percentage_allocation": 0,
         })
+        self.created_resources["multivariate_option_id"] = option["id"]
         if option["key"] != config["variant_key"]:
             raise ValueError("Flagsmith did not save the experiment variant key.")
-        metrics = [config["primary"], *config["guardrails"], *config.get("secondary", [])]
         experiment = self.call("POST", path, {
             "feature": feature["id"], "name": f"Shopfloor Agent {plan.id}",
             "hypothesis": canonical({"goal": params["goal"], "rehearsal": config}),
-            "metrics": [{"metric": METRIC_IDS[row["event"]],
+            "metrics": [{"metric": metric_id,
                          "expected_direction": ("not_decrease" if row["direction"] == "increase"
                                                 else "not_increase")
-                         if row in config["guardrails"] else row["direction"]} for row in metrics],
+                         if row in config["guardrails"] else row["direction"]}
+                        for row, metric_id in zip(metrics, metric_ids)],
             "experiment_rollout": {
                 "enabled": True, "rollout_percentage": 100,
                 "feature_state_value": {"type": "string", "value": control},
@@ -114,6 +151,7 @@ class Admin:
                     {"multivariate_feature_option": option["id"], "percentage_allocation": 50}],
             },
         })
+        self.created_resources["experiment_id"] = experiment["id"]
         if params["start"]:
             experiment = self.call("POST", f"{path}{experiment['id']}/start/")
         return {"experiment_id": experiment["id"], "feature": feature["name"],

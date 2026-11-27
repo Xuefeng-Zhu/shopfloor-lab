@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from shopfloor.agent import cli, ledger, llm, tools
+from shopfloor.agent.admin import Admin, AdminHTTPError, target
 from shopfloor.cli import app
 
 
@@ -36,6 +37,8 @@ def mock_http(monkeypatch, replies):
         expected, suffix, result = replies[len(calls)]
         assert method == expected and url.endswith(suffix)
         calls.append((method, url, json))
+        if isinstance(result, SimpleNamespace):
+            return result
         return SimpleNamespace(status_code=200, content=b"{}", json=lambda: result)
 
     monkeypatch.setattr("shopfloor.agent.admin.requests.request", request)
@@ -90,14 +93,80 @@ def test_create_preserves_candidate_and_start_requires_new_hash(monkeypatch):
     with pytest.raises(ValueError, match="hash"):
         tools.apply(replacement["id"], original.sha256, confirm=True)
     calls = mock_http(monkeypatch, [
+        ("GET", "/experiment-metrics/", smoke_metrics()),
         ("POST", "/features/", {"id": 7, "name": "created"}),
         ("POST", "/features/7/mv-options/", {"key": "treatment", "id": 12}),
         ("POST", "/experiments/", {"id": 9, "status": "created"}),
         ("POST", "/experiments/9/start/", {"id": 9, "status": "running"}),
     ])
     assert tools.apply(replacement["id"], replacement["sha256"], confirm=True)["status"] == "running"
-    assert json.loads(calls[1][2]["string_value"]) == config["offers"]["treatment"]
-    assert json.loads(calls[2][2]["hypothesis"])["rehearsal"] == config
+    assert json.loads(calls[2][2]["string_value"]) == config["offers"]["treatment"]
+    assert json.loads(calls[3][2]["hypothesis"])["rehearsal"] == config
+    assert calls[3][2]["metrics"] == [
+        {"metric": 957, "expected_direction": "increase"},
+        {"metric": 958, "expected_direction": "not_decrease"},
+        {"metric": 959, "expected_direction": "increase"},
+    ]
+
+
+def smoke_metrics():
+    return [
+        {"id": 957, "definition": {"event": "purchase"}, "aggregation": "sum"},
+        {"id": 958, "definition": {"event": "gross_margin"}, "aggregation": "sum"},
+        {"id": 959, "event_name": "store_visit", "aggregation": "occurrence"},
+    ]
+
+
+def test_metric_resolution_caches_the_target_listing(monkeypatch):
+    calls = mock_http(monkeypatch, [
+        ("GET", "/smoke/experiment-metrics/", smoke_metrics()),
+        ("GET", "/dev/experiment-metrics/", [
+            {"id": 954, "definition": {"event": "purchase"}, "aggregation": "sum"},
+        ]),
+    ])
+    smoke = Admin({**target(), "environment": "smoke"})
+    assert smoke.metric_id("purchase", "sum") == 957
+    assert smoke.metric_id("store_visit", "occurrence") == 959
+    with pytest.raises(ValueError, match="found 0"):
+        smoke.metric_id("purchase", "occurrence")
+    assert Admin(target()).metric_id("purchase", "sum") == 954
+    assert len(calls) == 2
+
+
+def test_http_error_sanitizes_and_truncates_body(monkeypatch):
+    monkeypatch.setenv("FLAGSMITH_API_KEY", "sdk.secret")
+    body = "Invalid metric\n\x1b[31m Token fake sdk.secret " + "x" * 400
+    mock_http(monkeypatch, [
+        ("POST", "/experiments/", SimpleNamespace(status_code=400, text=body)),
+    ])
+    admin = Admin(target())
+    with pytest.raises(AdminHTTPError) as raised:
+        admin.call("POST", admin.experiments)
+    error = raised.value
+    assert error.status == 400
+    assert error.path == "environments/dev/experiments/"
+    assert len(error.body) == 300 and error.body.endswith("...")
+    assert "Invalid metric" in error.body
+    assert all(value not in error.body for value in ("fake", "sdk.secret", "\n", "\x1b"))
+
+
+def test_failed_create_audits_partial_writes_and_shows_cleanup_hint(monkeypatch):
+    mock_http(monkeypatch, [
+        ("GET", "/experiment-metrics/", smoke_metrics()),
+        ("POST", "/features/", {"id": 7, "name": "created"}),
+        ("POST", "/features/7/mv-options/", {"key": "treatment", "id": 12}),
+        ("POST", "/experiments/", SimpleNamespace(status_code=400, text="Invalid metric")),
+    ])
+    config, = json.loads(llm.Stub().generate("goal", 1))
+    plan = tools.propose_plan("create_experiment", {"config": config, "goal": "goal"})
+    result = CliRunner().invoke(app, ["agent", "approve", plan.id, "--apply"],
+                                input=f"{plan.sha256}\n")
+    assert result.exit_code != 0
+    for detail in ("Invalid metric", "/environments/dev/experiments/", "Cleanup", "feature_id=7"):
+        assert detail in result.output
+    assert rows("audit.jsonl")[-1]["result"]["created_resources"] == {
+        "feature_id": 7, "multivariate_option_id": 12,
+    }
 
 
 def test_watch_proposes_without_applying(monkeypatch):
@@ -222,7 +291,7 @@ def test_experiment_results_still_reads_during_refresh_cooldown(monkeypatch):
         methods.append(method)
         if method == "POST":
             assert url.endswith("/experiments/7/results/refresh/")
-            return SimpleNamespace(status_code=429)
+            return SimpleNamespace(status_code=429, text="")
         assert url.endswith("/experiments/7/results/")
         return SimpleNamespace(status_code=200, content=b"{}", json=lambda: {"results": None})
 

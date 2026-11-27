@@ -12,13 +12,21 @@ from ..config import CONTROL, VARIANT
 from ..rehearsal_config import fields, parse_config, string
 from ..rehearse import run_report
 from . import ledger
-from .admin import Admin, AdminHTTPError, METRIC_IDS, target
+from .admin import Admin, AdminHTTPError, METRIC_AGGREGATIONS, target
 from .ledger import Data, Plan
 from .llm import BEHAVIOUR_MODEL
 
 P = ParamSpec("P")
 T = TypeVar("T")
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class PartialApplyError(ValueError):
+    def __init__(self, error: Exception, created_resources: dict[str, int]) -> None:
+        self.created_resources = dict(created_resources)
+        resources = ", ".join(f"{key}={value}" for key, value in created_resources.items())
+        super().__init__(f"{error} Cleanup: review these created Flagsmith resources and remove "
+                         f"any orphans ({resources}). See runs/agent/audit.jsonl.")
 
 
 def audited(function: Callable[P, T]) -> Callable[P, T]:
@@ -38,6 +46,8 @@ def audited(function: Callable[P, T]) -> Callable[P, T]:
             result = function(*args, **kwargs)
         except Exception as error:
             row["result"] = {"status": "error", "type": type(error).__name__}
+            if isinstance(error, PartialApplyError):
+                row["result"]["created_resources"] = error.created_resources
             raise
         else:
             summary = {"status": "ok"}
@@ -112,10 +122,7 @@ def validate_action(action: str, params: Data) -> Data:
                     for key in (parsed.flag_key, parsed.variant_key))):
             raise ValueError("Use control as the baseline and simple Flagsmith keys.")
         for metric in (parsed.primary, *parsed.guardrails, *parsed.secondary):
-            if metric.event not in METRIC_IDS or (
-                metric.aggregation != {"purchase": "sum", "gross_margin": "sum",
-                                       "store_visit": "occurrence"}[metric.event]
-            ):
+            if METRIC_AGGREGATIONS.get(metric.event) != metric.aggregation:
                 raise ValueError("Experiment metrics must match the configured Flagsmith metrics.")
         start = params.get("start", False)
         if type(start) is not bool:
@@ -173,7 +180,13 @@ def apply(plan_id: str, approval_hash: str, *, confirm: bool = False, start: boo
     if not destination["environment"]:
         raise ValueError("Set FLAGSMITH_ENVIRONMENT_ID before approving a plan.")
     plan = ledger.authorize(plan_id, approval_hash, consume=True, actor=actor, target=destination)
-    result = Admin(destination).execute(plan)
+    admin = Admin(destination)
+    try:
+        result = admin.execute(plan)
+    except Exception as error:
+        if admin.created_resources:
+            raise PartialApplyError(error, admin.created_resources) from error
+        raise
     if plan.action == "ship_winner":
         result["archive_plan"] = asdict(propose_plan("archive_variant", {
             "experiment_id": plan.params["experiment_id"],
