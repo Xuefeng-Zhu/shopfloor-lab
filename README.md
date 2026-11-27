@@ -5,29 +5,29 @@ Rehearse Flagsmith promotions on calibrated synthetic shoppers before committing
 | Track | What it proves | Proof link |
 | --- | --- | --- |
 | T1 · Experiment rehearsal | Experiment #956 kept control after the challenger reduced revenue and margin across 26,865 synthetic exposures. | [Results card](docs/demo/experiment-956-results.png) · [Reconciliation](docs/RECONCILIATION.md#experiment-956) |
-| T2 · Shopfloor Agent | The agent rehearsed and ranked offers, then used a GitHub-approved plan to start Smoke experiment #1508. The margin guardrail cleared and revenue remained inconclusive, so the experiment stayed running. | [Live Smoke evidence](docs/evidence/t2-live-1508.md) |
+| T2 · Shopfloor Agent | The agent rehearsed and ranked offers, then used a GitHub-approved plan to start Smoke experiment #1508. The margin guardrail cleared and revenue remained inconclusive. The owner completed the experiment with control at 1:37 PM PST. | [Live Smoke evidence](docs/evidence/t2-live-1508.md) |
 | T3 · Flagsmith Retail Edition | A self-hosted retail workspace and console for promo assignments, scheduling, and emergency pause. GCP experiment #2 counted 2,259 control and 2,248 challenger synthetic exposures. Challenger lifts (95% intervals) were −3.07% revenue [−12.62%, +6.47%], −25.06% gross margin [−32.28%, −17.84%], and −1.23% visit rate [−5.76%, +3.30%]. A live Admin API pause suppressed the effective promo for all three staging probes and verified restoration. | [Live dashboard](http://136.87.173.89:8000/) · [Public console demo](http://136.87.173.89:8080/?demo=1) · [GCP results](retail/DEPLOY_GCP.md#experiment-2-results) · [Live kill-switch proof](retail/evidence/kill-switch-live.md) · [Setup](retail/README.md) · [Console screenshot](retail/console/shots/retail-console.png) |
 | T4 · Flagsmith CLI skill | Smoke experiment #1500 rehearsed offline, refused a mutated approval payload, and completed the manifest-gated rollout and archive after 2,000 synthetic exposures. SDK reads verified the 100% winner allocation. | [Live manifest transcript and token totals](skills/flagsmith-prove-it-works/demo/transcript-v2.md) · [Prior token benchmark](skills/flagsmith-prove-it-works/demo/transcript.md) |
 
 ## Watch the demo
 
-[Play the final cut](docs/demo/shopfloor-demo.mp4) · [Chapter index](docs/demo/chapters.txt) · [Setup and offline replay](docs/SETUP.md)
+[Play the 1.5× demo](docs/demo/shopfloor-demo.mp4) · [Play the 1× version](docs/demo/shopfloor-demo-1x.mp4) · [Chapter index](docs/demo/chapters.txt) · [Setup and offline replay](docs/SETUP.md)
 
 **Story chapters**
 
 - [00:00.000](docs/demo/shopfloor-demo.mp4#t=0.000) The weekly promo
-- [00:24.633](docs/demo/shopfloor-demo.mp4#t=24.633) Rehearse the offer
-- [01:15.933](docs/demo/shopfloor-demo.mp4#t=75.933) Find the next offer
-- [02:24.533](docs/demo/shopfloor-demo.mp4#t=144.533) Hand off the workflow
-- [03:06.933](docs/demo/shopfloor-demo.mp4#t=186.933) Run it in your own stores
-- [03:39.333](docs/demo/shopfloor-demo.mp4#t=219.333) The next idea
+- [00:16.422](docs/demo/shopfloor-demo.mp4#t=16.422) Rehearse the offer
+- [00:50.622](docs/demo/shopfloor-demo.mp4#t=50.622) Find the next offer
+- [01:38.333](docs/demo/shopfloor-demo.mp4#t=98.333) Hand off the workflow
+- [02:06.600](docs/demo/shopfloor-demo.mp4#t=126.600) Run it in your own stores
+- [02:28.200](docs/demo/shopfloor-demo.mp4#t=148.200) The next idea
 
 **Jump to track**
 
-- [00:24.633](docs/demo/shopfloor-demo.mp4#t=24.633) T1 · Experiment rehearsal
-- [01:15.933](docs/demo/shopfloor-demo.mp4#t=75.933) T2 · Shopfloor Agent
-- [03:06.933](docs/demo/shopfloor-demo.mp4#t=186.933) T3 · Flagsmith Retail Edition
-- [02:24.533](docs/demo/shopfloor-demo.mp4#t=144.533) T4 · Agent Skill
+- [00:16.422](docs/demo/shopfloor-demo.mp4#t=16.422) T1 · Experiment rehearsal
+- [00:50.622](docs/demo/shopfloor-demo.mp4#t=50.622) T2 · Shopfloor Agent
+- [02:06.600](docs/demo/shopfloor-demo.mp4#t=126.600) T3 · Flagsmith Retail Edition
+- [01:38.333](docs/demo/shopfloor-demo.mp4#t=98.333) T4 · Agent Skill
 
 
 ![Flagsmith Results API for experiment 956. Control 13,440 and challenger 13,425 synthetic shoppers. Revenue fell 6.66%, margin fell 28.50%, and visits rose 1.36% with an interval spanning zero.](docs/demo/experiment-956-results.png)

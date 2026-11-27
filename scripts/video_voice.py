@@ -151,7 +151,7 @@ def main():
          "An earlier attempt with a consumed hash was refused. This time approval comes through a GitHub issue comment. Hark posted it from Frank's account at his explicit direction. The agent can read the comment and has no GitHub write access.",
          f"With approval verified, Smoke experiment {agent['id']} is created and started in {agent['seconds']} seconds. The agent sends traffic from {agent['shoppers']} generated shoppers and waits for Flagsmith to refresh the results.",
          f"Margin is up {float(margin[0]):.1f} percent. Its lower bound is up {float(margin[1]):.2f} percent, above the guardrail. The agent leaves the kill switch alone.",
-         f"Revenue is up {float(revenue[0]):.1f} percent, and the interval crosses zero. It's inconclusive. The experiment stays running under the power plan."],
+         f"Revenue is up {float(revenue[0]):.1f} percent, and the interval crosses zero. It's inconclusive. With revenue still inconclusive, the owner closes it with control and keeps the power plan for the next run."],
         ["Any agent can run this loop with the Agent Skill and the official Flagsmith CLI. It gives the operator a repeatable way to inspect the experiment and approve changes.",
          "There are three gates. Approve enrollment, approve rollout after reading the results, and approve retiring the losing arm. A tampered rollout payload was refused before it changed anything.",
          f"Smoke experiment {skill['id']} used a synthetic canary with a planted effect. The winner shipped at {skill['weight']} percent, and both local and remote SDK checks verified it.",

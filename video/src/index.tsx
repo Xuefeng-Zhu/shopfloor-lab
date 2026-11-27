@@ -137,7 +137,7 @@ function Alternatives({beat}: {beat:number}) {
     </div>
     <div className="status">Flagsmith exposures · {agent.arms[0]} control / {agent.arms[1]} treatment</div>
   </>;
-  return <><Header label={`Flagsmith Smoke · Experiment #${agent.id}`} title={beat===4?'The margin guardrail clears':'Keep the experiment running'}/>
+  return <><Header label={`Flagsmith Smoke · Experiment #${agent.id}`} title={beat===4?'The margin guardrail clears':'Inconclusive: closed with control'}/>
     <SmokeMetrics focus={beat===4?1:0}/>
     <div className={`status ${beat===4?'accent':'orange'}`}>{beat===4
       ? `Margin lower bound ${agent.metrics[1][1]}% vs. ${agent.limit}% limit · kill switch stays off`

@@ -1,15 +1,15 @@
 Story chapters
 
 00:00.000  The weekly promo
-00:24.633  Rehearse the offer
-01:15.933  Find the next offer
-02:24.533  Hand off the workflow
-03:06.933  Run it in your own stores
-03:39.333  The next idea
+00:16.422  Rehearse the offer
+00:50.622  Find the next offer
+01:38.333  Hand off the workflow
+02:06.600  Run it in your own stores
+02:28.200  The next idea
 
 Jump to track
 
-00:24.633  T1 · Experiment rehearsal
-01:15.933  T2 · Shopfloor Agent
-03:06.933  T3 · Flagsmith Retail Edition
-02:24.533  T4 · Agent Skill
+00:16.422  T1 · Experiment rehearsal
+00:50.622  T2 · Shopfloor Agent
+02:06.600  T3 · Flagsmith Retail Edition
+01:38.333  T4 · Agent Skill
