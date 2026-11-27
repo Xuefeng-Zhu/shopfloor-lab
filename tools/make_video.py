@@ -13,14 +13,11 @@ import subprocess
 import sys
 import time
 from urllib.error import URLError
-from urllib.request import ProxyHandler, Request, build_opener, urlopen
+from urllib.request import ProxyHandler, build_opener
 import wave
 
-TOOLS = Path("/workspace/tools")
-WORK = Path("/workspace/work/shopfloor-video")
-SCRIPT = Path(__file__).resolve()
-REPO = SCRIPT.parents[1] if SCRIPT.parent.name == "tools" else WORK.parent / "shopfloor-lab"
-API = "https://api.flagsmith.com/api/v1/environments/dMvyz3aH5Q5hnwV5sbtN7x/experiments/956/"
+REPO = Path(__file__).resolve().parents[1]
+WORK = Path(os.environ.get("SHOPFLOOR_VIDEO_DIR", REPO / "runs" / "video")).resolve()
 NOMINAL = [12, 12, 12, 18, 13, 15, 8]
 
 
@@ -39,7 +36,7 @@ def tts():
     from google import genai
     from google.genai import types
 
-    client = genai.Client(vertexai=True, project="fb-ailogic26vrt-3334", location="global",
+    client = genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global",
                           http_options=types.HttpOptions(timeout=45000))
     config = types.GenerateContentConfig(
         response_modalities=["AUDIO"],
@@ -73,11 +70,11 @@ def tts():
     return None
 
 
-def audio():
+def audio(*, vertex=False):
     folder = WORK / "audio"
     folder.mkdir(parents=True, exist_ok=True)
     try:
-        mode = tts()
+        mode = tts() if vertex else None
     except Exception as error:
         print(f"TTS initialization: {type(error).__name__}", flush=True)
         mode = None
@@ -96,37 +93,12 @@ def audio():
     print(f"Narration: {mode}", flush=True)
 
 
-def fetch_flagsmith():
+def recorded_flagsmith():
     snapshot = REPO / "runs/rehearsal-live-956/flagsmith.json"
-    token = os.getenv("FLAGSMITH_API_TOKEN")
-    headers = {"Authorization": f"Token {token}"} if token else {}
-
-    def get(endpoint):
-        with urlopen(Request(API + endpoint, headers=headers), timeout=20) as response:
-            return json.load(response)
-
-    try:
-        results = get("results/")
-    except URLError:
-        print("Using saved Flagsmith Results API snapshot", flush=True)
-        results = json.loads(snapshot.read_text())
-    else:
-        if not snapshot.exists():
-            snapshot.parent.mkdir(parents=True, exist_ok=True)
-            snapshot.write_text(json.dumps(results, indent=2) + "\n")
-
-    try:
-        rollout = get("")
-    except URLError:
-        readme = (REPO / "README.md").read_text()
-        if "Experiment 956 was completed with control" not in readme:
-            raise
-        print("Using README evidence for completed rollout", flush=True)
-        rollout = {"status": "completed", "rollout_decision": "control",
-                   "feature": {"name": "weekly_promo"}, "source": "README.md"}
-    for name, data in (("results", results), ("rollout", rollout)):
-        (WORK / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
-    return results["results"], rollout
+    results = json.loads(snapshot.read_text())["results"]
+    rollout = {"status": "completed", "rollout_decision": "control",
+               "feature": {"name": "weekly_promo"}, "source": "Recorded rollout in README.md"}
+    return results, rollout
 
 
 def table(headers, rows):
@@ -185,11 +157,14 @@ def make_cards(results, rollout):
                         '<p><mark>3% revenue lift target</mark> &nbsp;·&nbsp; '
                         '<mark>1% gross margin tolerance</mark></p>')
 
-    offline = json.loads((REPO / "runs/rehearsal-weekly-promo/report.json").read_text())
+    report_path = WORK / "offline-report.md"
+    run(sys.executable, "-m", "shopfloor", "rehearse", "--backend", "offline",
+        "--config", "examples/weekly_promo.yaml", "--out", str(report_path), cwd=REPO)
+    offline = json.loads(report_path.with_suffix(".json").read_text())
     plan = offline["power_plan"]
     estimates = [(metric["event"], f'{metric["estimate"]["lift"]:+.2%}')
                  for metric in [offline["primary"], *offline["guardrails"], *offline["secondary"]]]
-    save["offline"] = card("runs/rehearsal-weekly-promo/report.md", "Offline rehearsal",
+    save["offline"] = card("Offline rehearsal report", "Offline rehearsal",
                            '<pre class="command">$ python -m shopfloor rehearse --backend offline '
                            '--config examples/weekly_promo.yaml</pre><div class="grid"><div class="panel">'
                            f'<h2 class="fail">{html.escape(offline["verdict"])}</h2>'
@@ -252,13 +227,12 @@ def make_cards(results, rollout):
                          f'<pre>Plan SHA-256<br><mark>{proposal["sha256"]}</mark></pre>', "Awaiting human approval")
 
     readme = (REPO / "README.md").read_text()
-    evidence = readme.split("## Evidence\n", 1)[1].split("\n## ", 1)[0]
-    links = " · ".join(f'<a class="blue" href="{html.escape(path)}">{html.escape(name)}</a>'
-                       for name, path in re.findall(r"\[([^]]+)\]\(([^)]+)\)", evidence))
+    tracks = [line.split(" | ")[0].removeprefix("| ") for line in readme.splitlines()
+              if re.match(r"^\| T[1-4] · ", line)]
     save["readme"] = card("README.md", "Shopfloor Lab",
-                          '<div class="grid"><div class="panel"><h2>Track 1</h2>'
-                          '<p>Flagsmith rehearsal</p></div><div class="panel"><h2>Track 2</h2>'
-                          '<p>Shopfloor Agent</p></div></div><p class="panel">' + links + '</p>')
+                          '<div class="grid">' + ''.join(
+                              f'<div class="panel"><h2>{html.escape(track)}</h2></div>' for track in tracks
+                          ) + '</div>')
     return save
 
 
@@ -471,25 +445,18 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--audio", action="store_true", help="Synthesize WAVs using the repo virtualenv")
     modes.add_argument("--video", action="store_true", help="Record and assemble using Playwright Python")
+    parser.add_argument("--vertex-tts", action="store_true", help="Use Vertex with GOOGLE_CLOUD_PROJECT and ADC")
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
-    if args.audio:
-        audio()
-    elif args.video:
+    if not args.video:
+        audio(vertex=args.vertex_tts)
+    if not args.audio:
         paths = prepare_audio()
         durations = [round((wav_duration(path) + 0.4) * 30) / 30 for path in paths]
         if not 80 <= sum(durations) <= 100:
             raise ValueError("Demo must run between 80 and 100 seconds")
-        clips = record(make_cards(*fetch_flagsmith()), durations)
+        clips = record(make_cards(*recorded_flagsmith()), durations)
         assemble(clips, paths, durations)
-    else:
-        cloud = TOOLS / "gcloud-config-3334"
-        run(str(REPO / ".venv/bin/python"), str(SCRIPT), "--audio",
-            env={**os.environ, "CLOUDSDK_CONFIG": str(cloud),
-                 "GOOGLE_APPLICATION_CREDENTIALS": str(cloud / "application_default_credentials.json")})
-        run(str(TOOLS / "hearth-run85-venv/bin/python"), str(SCRIPT), "--video",
-            env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(TOOLS / "ms-playwright"),
-                 "LD_LIBRARY_PATH": str(TOOLS / "chromelibs/usr/lib/aarch64-linux-gnu")})
 
 
 if __name__ == "__main__":

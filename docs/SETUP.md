@@ -81,4 +81,12 @@ for the manual recording workflow.
 ```sh
 python -m pip install -r requirements-video.txt
 python -m playwright install chromium
+python tools/make_video.py
 ```
+
+The generator writes `runs/video/shopfloor-demo.mp4` using the stored Flagsmith
+readout and a new offline rehearsal. It uses `espeak-ng` for narration when
+available and otherwise creates a silent cut with subtitles. On Linux, install
+Chromium system libraries with `python -m playwright install-deps chromium` if
+needed. `--vertex-tts` opts into Vertex narration with Application Default
+Credentials and `GOOGLE_CLOUD_PROJECT`.
