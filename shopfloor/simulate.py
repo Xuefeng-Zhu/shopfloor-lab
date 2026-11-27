@@ -1,6 +1,7 @@
 """Enroll a catchment cohort and record shopper-level outcomes."""
 
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,14 +10,15 @@ import pandas as pd
 
 from . import config as c
 from .assign import Assigner
-from .choice import choose_basket, visit_probability
+from .choice import Basket, choose_basket, visit_probability
 from .population import population
 
 COLUMNS = ["shopper_id", "variant", "visits", "revenue", "margin", "items"]
 
 
 def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
-             seed: int = 7) -> pd.DataFrame:
+             seed: int = 7, *,
+             on_visit: Callable[[str, int, Basket], None] | None = None) -> pd.DataFrame:
     if shoppers < 1 or days < 1 or mode not in ("aa", "ab"):
         raise ValueError("Use positive shoppers and days and mode aa or ab.")
     population_seed, visit_seed, basket_seed = np.random.SeedSequence(seed).spawn(3)
@@ -40,6 +42,8 @@ def simulate(shoppers: int, days: int, assigner: Assigner, mode: str = "ab",
                 row[2] += 1
                 assigner.track("store_visit", shopper.id)
                 basket = choose_basket(shopper, promo, baskets_rng)
+                if on_visit is not None:
+                    on_visit(shopper.id, day, basket)
                 if basket.items:
                     row[3] += basket.revenue
                     row[4] += basket.margin

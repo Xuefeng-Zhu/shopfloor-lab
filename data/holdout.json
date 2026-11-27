@@ -1,0 +1,171 @@
+{
+  "day_ranges": {
+    "train": [
+      1,
+      355
+    ],
+    "test": [
+      356,
+      711
+    ]
+  },
+  "simulation": {
+    "promo": "spend50_save10",
+    "shoppers_per_seed": 30000,
+    "days": 14,
+    "seeds": [
+      7,
+      11,
+      23
+    ],
+    "exposed_by_seed": {
+      "7": 26864,
+      "11": 26898,
+      "23": 26840
+    }
+  },
+  "train_data": {
+    "trips_per_week": 0.7574689627553064,
+    "items_per_trip": 13.023871402444893,
+    "spend_per_trip": {
+      "mean": 28.484304990418188,
+      "median": 15.040000000000001,
+      "p10": 2.3,
+      "p90": 72.10199999999998
+    },
+    "category_spend_shares": {
+      "bakery": 0.09191601947886265,
+      "beverages": 0.22118964445136907,
+      "dairy": 0.15095881993227822,
+      "frozen": 0.1487539027230422,
+      "household": 0.08358778739359565,
+      "personal care": 0.06758013022917264,
+      "produce": 0.12760074945566743,
+      "snacks": 0.10841294633601219
+    },
+    "day_of_week_trip_shares": [
+      0.13355782362569196,
+      0.13566372327227613,
+      0.13456907246588337,
+      0.13940638650556186,
+      0.15702505186559773,
+      0.15874521741850064,
+      0.14103272484648827
+    ],
+    "deal_share_mean": 0.4725916041934177
+  },
+  "test_data": {
+    "trips_per_week": 0.9277504067878041,
+    "items_per_trip": 13.569536908332724,
+    "spend_per_trip": {
+      "mean": 30.138264613358697,
+      "median": 16.335,
+      "p10": 2.75,
+      "p90": 76.15
+    },
+    "category_spend_shares": {
+      "bakery": 0.09076817184700472,
+      "beverages": 0.21295364010574142,
+      "dairy": 0.14979902891681773,
+      "frozen": 0.1494446670171653,
+      "household": 0.0853742432606525,
+      "personal care": 0.07021058424328723,
+      "produce": 0.1320955286057179,
+      "snacks": 0.1093541360036132
+    },
+    "day_of_week_trip_shares": [
+      0.1369115811432382,
+      0.13327804661183593,
+      0.13346613545816732,
+      0.13700562556640392,
+      0.15791768548125096,
+      0.16019185062325805,
+      0.14122907511584562
+    ],
+    "deal_share_mean": 0.4779546579471801
+  },
+  "simulated": {
+    "trips_per_week": 0.7940621820798491,
+    "items_per_trip": 14.550497632923456,
+    "spend_per_trip": {
+      "mean": 30.31858576941706,
+      "median": 28.97,
+      "p10": 14.94,
+      "p90": 45.82
+    },
+    "category_spend_shares": {
+      "produce": 0.11055306772693546,
+      "dairy": 0.13744381405319112,
+      "bakery": 0.08481072154297672,
+      "snacks": 0.09637897816334311,
+      "beverages": 0.2189610413037738,
+      "household": 0.09813647824562789,
+      "personal care": 0.09114209271623601,
+      "frozen": 0.16257380624791595
+    },
+    "day_of_week_trip_shares": [
+      0.14226676874521507,
+      0.13793103448275862,
+      0.11852569410808868,
+      0.1444697904785713,
+      0.13479055669265502,
+      0.1551021045888474,
+      0.16691405090386388
+    ],
+    "deal_share_mean": 0.14913538117928096
+  },
+  "relative_error": {
+    "sim_vs_test": {
+      "Trips per household per week": -0.14409934367027688,
+      "Items per trip": 0.07229139293532905,
+      "Spend per trip (mean)": 0.005983130029936667,
+      "Spend per trip (median)": 0.7734925007652278,
+      "Spend per trip (p10)": 4.432727272727273,
+      "Spend per trip (p90)": -0.3982928430728825,
+      "Category share (produce)": -0.16308243818822155,
+      "Category share (dairy)": -0.08247860452077682,
+      "Category share (bakery)": -0.06563369276699371,
+      "Category share (snacks)": -0.11865264830807476,
+      "Category share (beverages)": 0.028209901436995644,
+      "Category share (household)": 0.14948577577445166,
+      "Category share (personal care)": 0.2981246873038237,
+      "Category share (frozen)": 0.08785284542299943,
+      "Trip share (DAY % 7 = 0)": 0.03911420463674453,
+      "Trip share (DAY % 7 = 1)": 0.03491188525949984,
+      "Trip share (DAY % 7 = 2)": -0.11194181429461914,
+      "Trip share (DAY % 7 = 3)": 0.05448071844721203,
+      "Trip share (DAY % 7 = 4)": -0.14645053033874245,
+      "Trip share (DAY % 7 = 5)": -0.03177281500031359,
+      "Trip share (DAY % 7 = 6)": 0.18186747854115537,
+      "Deal-share mean": -0.6879716962696443
+    },
+    "train_vs_test": {
+      "Trips per household per week": -0.18354230058714982,
+      "Items per trip": -0.04021253706548755,
+      "Spend per trip (mean)": -0.05487905969899132,
+      "Spend per trip (median)": -0.07927762473217015,
+      "Spend per trip (p10)": -0.1636363636363637,
+      "Spend per trip (p90)": -0.053158240315167804,
+      "Category share (produce)": -0.03402673199837525,
+      "Category share (dairy)": 0.0077423133103520225,
+      "Category share (bakery)": 0.0126459265235912,
+      "Category share (snacks)": -0.008606804479438401,
+      "Category share (beverages)": 0.03867510478589664,
+      "Category share (household)": -0.020924997971609516,
+      "Category share (personal care)": -0.03746520617176152,
+      "Category share (frozen)": -0.004622207723503191,
+      "Trip share (DAY % 7 = 0)": -0.024495791294949054,
+      "Trip share (DAY % 7 = 1)": 0.017899997194499306,
+      "Trip share (DAY % 7 = 2)": 0.00826379668467836,
+      "Trip share (DAY % 7 = 3)": 0.017523082933513123,
+      "Trip share (DAY % 7 = 4)": -0.005652524686724836,
+      "Trip share (DAY % 7 = 5)": -0.009030629205724283,
+      "Trip share (DAY % 7 = 6)": -0.0013902963621074127,
+      "Deal-share mean": -0.011220842112506624
+    }
+  },
+  "visit_probability_stability": {
+    "pearson_r": 0.7793216020652647,
+    "households": 2500
+  }
+}
