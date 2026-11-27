@@ -1,0 +1,35 @@
+services:
+  flagsmith:
+    restart: unless-stopped
+    environment:
+      ALLOW_ADMIN_INITIATION_VIA_CLI: "false"
+  postgres:
+    restart: unless-stopped
+  retail-console:
+    restart: unless-stopped
+  clickhouse:
+    restart: unless-stopped
+  ingestion:
+    profiles: [experimentation]
+    image: flagsmith/events-ingestion-api:0.6.0
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${EVENTS_DATABASE_URL:?Set EVENTS_DATABASE_URL on the VM}
+      SINK: clickhouse
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: flagsmith
+      CLICKHOUSE_PASSWORD: flagsmith
+      CLICKHOUSE_DATABASE: flagsmith_exp
+      SINK_WAL_DIR: /var/lib/flagsmith-ingestion
+    ports:
+      - "127.0.0.1:8001:8080"
+    volumes:
+      - ingestion_wal:/var/lib/flagsmith-ingestion
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+volumes:
+  ingestion_wal:

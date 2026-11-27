@@ -25,6 +25,8 @@ EXPERIMENTATION_ENABLED=true \
 
 For an end-to-end local SDK events trial, select **Flagsmith database** in **Environment Settings → Warehouse** and use the events URL shown there. This uses the existing PostgreSQL service. The optional ClickHouse container has a persistent volume and initializes the upstream events schema in `flagsmith_exp`. A customer-warehouse experiment using ClickHouse also requires HTTPS for the warehouse connection and the upstream event ingestion, Kafka, and delivery services. [Self-hosting experimentation](https://docs.flagsmith.com/experimentation/self-hosting) · [ClickHouse setup](https://docs.flagsmith.com/experimentation/connect-clickhouse)
 
+See the [GCP deployment](DEPLOY_GCP.md) for a VM stack that feeds its local ClickHouse directly.
+
 ## Render Blueprint
 
 Connect this repository in Render under **New → Blueprint**, choose `main`, and set **Blueprint Path** to `retail/render.yaml`. Select **Deploy Blueprint** to provision the image-backed Flagsmith web service and static console together. Supply the following values when Render prompts:

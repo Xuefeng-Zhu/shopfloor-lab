@@ -78,13 +78,16 @@ class FlagsmithAssigner:
             key = os.environ.get("FLAGSMITH_ENVIRONMENT_KEY")
             if not key:
                 raise ValueError("Set FLAGSMITH_ENVIRONMENT_KEY for the Flagsmith backend.")
+            event_config = EventProcessorConfig(max_buffer_items=FLUSH_EVERY * 4)
+            if events_api_url := os.getenv("FLAGSMITH_EVENTS_API_URL"):
+                event_config.events_api_url = events_api_url
             client = Flagsmith(
                 environment_key=key,
                 api_url=os.environ.get("FLAGSMITH_API_URL"),
                 enable_events=True,
                 # Local evaluation: one environment-document fetch instead of one API call per shopper.
                 enable_local_evaluation=True,
-                event_processor_config=EventProcessorConfig(max_buffer_items=FLUSH_EVERY * 4),
+                event_processor_config=event_config,
             )
             # The SDK can fall back to per-identity HTTP when its initial document fetch fails.
             if client._local_evaluation is None:

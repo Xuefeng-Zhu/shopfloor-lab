@@ -1,7 +1,8 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const demo = new URLSearchParams(location.search).get("demo") === "1";
+const mode = new URLSearchParams(location.search).get("demo");
+let demo = mode === "1";
 const regions = ["west", "east", "central"];
 const formats = ["supercenter", "neighborhood", "express"];
 const tiers = ["none", "gold"];
@@ -171,7 +172,7 @@ function renderSnapshot(snapshot) {
   state.snapshot = snapshot;
   $("kill-status").textContent = snapshot ? (snapshot.kill ? "Engaged · promos paused" : "Disengaged · promos available") : "Awaiting connection";
   $("kill").textContent = snapshot?.kill ? "Disengage kill switch" : "Engage kill switch";
-  $("kill").disabled = !snapshot || state.busy;
+  updateControls();
   if (snapshot) {
     renderMap(snapshot.flags);
     renderCalendar(snapshot.calendar);
@@ -231,7 +232,7 @@ function updateControls() {
   $("environment").disabled = state.busy || !state.environments?.length;
   $("connect").disabled = state.busy;
   $("disconnect").disabled = state.busy;
-  $("kill").disabled = state.busy || !state.snapshot;
+  $("kill").disabled = state.busy || !state.snapshot || Boolean(state.connection?.readOnly);
 }
 
 async function run(action) {
@@ -265,16 +266,16 @@ async function refresh() {
   const snapshot = demo ? demoSnapshot(environment) : await liveSnapshot(state.connection, environment);
   renderSnapshot(snapshot);
   const count = Object.keys(snapshot.flags).length;
-  status(`${demo ? "Demo mode" : "Connected"} · ${count}/18 store probes`);
+  status(`${demo ? "Demo mode" : state.connection.readOnly ? "Connected · read-only" : "Connected"} · ${count}/18 store probes`);
 }
 
-async function connect(base, token) {
+async function connect(base, token, readOnly = false) {
   renderSnapshot(null);
   setEnvironments([]);
   state.connection = null;
   sessionStorage.removeItem(storageKey);
   $("disconnect").hidden = true;
-  const connection = { root: apiRoot(base), token: token.trim() };
+  const connection = { root: apiRoot(base), token: token.trim(), readOnly };
   status("Connecting to Flagsmith…");
   const org = (await list(connection, "organisations/")).find(({ name }) => name === "Retail Store");
   if (!org) throw new Error("Retail Store organisation missing. Run the bootstrap first.");
@@ -294,8 +295,10 @@ async function connect(base, token) {
   }
   state.connection = connection;
   setEnvironments(environments);
-  sessionStorage.setItem(storageKey, JSON.stringify({ base, token: connection.token }));
-  $("disconnect").hidden = false;
+  if (!readOnly) {
+    sessionStorage.setItem(storageKey, JSON.stringify({ base, token: connection.token }));
+    $("disconnect").hidden = false;
+  }
   await refresh();
 }
 
@@ -357,29 +360,46 @@ $("confirm").addEventListener("click", () => {
   });
 });
 
-if (demo) {
-  $("connection").hidden = true;
-  $("mode-link").textContent = "Connect to Flagsmith";
-  $("mode-link").href = location.pathname;
-  run(async () => {
-    const [calendar, report] = await Promise.all(["sample-calendar.json", "sample-report.json"].map(async (file) => {
-      const response = await fetch(file);
-      if (!response.ok) throw new Error(`Could not load ${file}.`);
-      return response.json();
-    }));
-    state.demoCalendar = calendar.promos;
+async function bundledReport() {
+  const response = await fetch("sample-report.json");
+  if (!response.ok) throw new Error("Could not load the bundled rehearsal report.");
+  renderReport(await response.json(), "Bundled Shopfloor rehearsal · Experiment #956");
+}
+
+run(async () => {
+  if (mode === null) {
+    const response = await fetch("demo-config.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load the console configuration.");
+    const { base, token, defaultDemo } = await response.json();
+    if (base && token) {
+      $("connection").hidden = true;
+      $("mode-link").textContent = "Connect with your token";
+      $("mode-link").href = "?demo=0";
+      await connect(base, token, true);
+      await bundledReport();
+      return;
+    }
+    demo = defaultDemo === true;
+  }
+
+  if (demo) {
+    $("connection").hidden = true;
+    $("mode-link").textContent = "Connect to Flagsmith";
+    $("mode-link").href = "?demo=0";
+    const calendar = await fetch("sample-calendar.json");
+    if (!calendar.ok) throw new Error("Could not load the demo calendar.");
+    state.demoCalendar = (await calendar.json()).promos;
     setEnvironments(["store-prod", "store-staging"].map((name) => ({ name })));
-    renderReport(report, "Bundled Shopfloor rehearsal · Experiment #956");
+    await bundledReport();
     await refresh();
-  });
-} else {
+    return;
+  }
+
   const saved = sessionStorage.getItem(storageKey);
   if (saved) {
-    run(() => {
-      const { base, token } = JSON.parse(saved);
-      $("base").value = base;
-      $("token").value = token;
-      return connect(base, token);
-    });
+    const { base, token } = JSON.parse(saved);
+    $("base").value = base;
+    $("token").value = token;
+    await connect(base, token);
   }
-}
+});

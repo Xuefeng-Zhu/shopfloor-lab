@@ -1,8 +1,8 @@
 x-flagsmith-env: &flagsmith-env
   DATABASE_URL: postgresql://flagsmith:flagsmith@postgres:5432/flagsmith
   ENVIRONMENT: production
-  DJANGO_ALLOWED_HOSTS: "*"
-  FLAGSMITH_DOMAIN: localhost:8000
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+  FLAGSMITH_DOMAIN: ${FLAGSMITH_DOMAIN:-localhost:8000}
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-retail-local-django-key}
   WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-retail-local-warehouse-key}
   USE_POSTGRES_FOR_ANALYTICS: "true"
@@ -14,7 +14,8 @@ x-flagsmith-env: &flagsmith-env
   ALLOW_ADMIN_INITIATION_VIA_URL: "false"
   COOKIE_AUTH_ENABLED: "false"
   CORS_ORIGIN_ALLOW_ALL: "false"
-  CORS_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+  PREVENT_SIGNUP: ${PREVENT_SIGNUP:-false}
   TASK_RUN_METHOD: SEPARATE_THREAD
   EXPERIMENTATION_ENABLED: ${EXPERIMENTATION_ENABLED:-false}
   EXPERIMENTATION_CLICKHOUSE_URL: ${EXPERIMENTATION_CLICKHOUSE_URL:-}
@@ -39,7 +40,7 @@ services:
     command: ["migrate-and-serve"]
     environment: *flagsmith-env
     ports:
-      - "127.0.0.1:8000:8000"
+      - "${RETAIL_BIND_ADDRESS:-127.0.0.1}:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,7 +48,7 @@ services:
   retail-console:
     image: nginx:alpine
     ports:
-      - "127.0.0.1:8080:80"
+      - "${RETAIL_BIND_ADDRESS:-127.0.0.1}:8080:80"
     volumes:
       - ./console:/usr/share/nginx/html:ro
 
