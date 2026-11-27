@@ -1,11 +1,11 @@
-# Complete Journey baseline calibration
+# Complete Journey calibration
 
 From the repository root, run `.venv/bin/python calibrate/dunnhumby.py`.
 Set `DUNNHUMBY_DIR` to override the default input directory
-`/workspace/work/dunnhumby`. The script reads the transaction, product and
-household demographic CSVs and writes only aggregates to
-`data/calibration.json`. The simulator loads that file on startup and uses
-the original synthetic defaults when it is absent.
+`/workspace/work/dunnhumby`. The script reads transaction, product, household
+demographic, campaign description, campaign targeting, and coupon redemption CSVs. It
+writes only aggregates to `data/calibration.json`. The simulator loads that
+file on startup and uses the original synthetic defaults when it is absent.
 
 ## Fitted inputs
 
@@ -42,18 +42,63 @@ the original synthetic defaults when it is absent.
   spend share. Unit prices use `(SALES_VALUE - RETAIL_DISC) / QUANTITY`,
   weighted by units sold. The simulator interpolates the empirical
   quantiles with endpoints clipped to the 1st and 99th percentiles. The
-  original margins, category promo eligibility and promo response parameters
-  remain in effect.
+  simulator uses its configured margins and category promo eligibility.
 - **Threshold diagnostic.** The JSON records one-dollar bins from $0 to $60.
   Each bin count is divided by the count of all qualifying trips, including
   trips above $60. The bins immediately below and above $50 contain 0.469%
   and 0.435% of trips, respectively. These are descriptive counts.
 
+## Promo response
+
+A trip is one qualifying basket. For each campaign, the estimator computes
+basket counts and recorded sales per household per week in the inclusive
+campaign window and in the preceding 56 days. Households with no activity
+in a window contribute zeros. Campaign 24 ends on day 719 in the campaign
+file and contributes data through the panel's last day, 711.
+
+The difference-in-differences subtracts the non-targeted households' mean
+change from the targeted households' mean change over the same dates. The
+relative lift divides this difference by the targeted households' pre-period
+mean plus the non-targeted change, the estimated campaign-period rate under
+parallel trends. Each campaign has equal weight within its type and in the
+overall estimate. The 95% percentile intervals use 2,000 bootstrap samples
+of households, retaining each sampled household's full history across
+campaigns. Assignment defines targeting. In-window coupon redemption
+among targeted households is reported as an aggregate diagnostic.
+Overlapping campaigns and differences in household trends can affect these
+observational estimates.
+
+| Campaign type | Campaigns | Trips/week lift (95% CI) | Spend/week lift (95% CI) |
+| --- | ---: | ---: | ---: |
+| TypeA | 5 | −1.88% [−3.72%, −0.02%] | −0.11% [−2.09%, +1.93%] |
+| TypeB | 19 | −3.07% [−5.43%, −0.26%] | +0.08% [−2.58%, +3.63%] |
+| TypeC | 6 | −4.60% [−12.19%, +6.29%] | −0.25% [−7.37%, +9.04%] |
+| Overall | 30 | −3.18% [−5.26%, −0.24%] | −0.02% [−2.36%, +3.09%] |
+
+The visit fit uses Clef-flash and a seeded draw of 60,000 calibrated
+shoppers, retaining those inside the catchment. It averages each shopper's
+daily visit probability over the seven weekdays and integrates Normal
+weather and visit shocks. A numerical root solve targets the overall trip
+lift for BOGO versus no offer. The empirical target is −3.18%, below the
+range attainable on [0, 1]. The constrained solution is
+`VISIT_SHIFT_SCALE = 0`, yielding 0% modeled visit lift versus no offer.
+This boundary ties the modeled visit responses across offers.
+
+Across transaction lines, 24.4203% of lines with `RETAIL_DISC < 0` had
+`QUANTITY >= 2`, compared with 16.4074% where `RETAIL_DISC == 0`. The
+8.0130 percentage-point difference anchors the incremental probability of
+adding a unit. The fit weights the Clef-flash scores by the shopper's BOGO
+visit probability and the probability of exactly one unit in each eligible
+category. The latter averages 16 price draws per shopper and uses the
+Poisson probability implied by the calibrated basket model. The resulting
+`MULTIBUY_UPTAKE_SCALE = 0.145404` yields 8.0130% expected uptake per
+eligible opportunity.
+
 ## Control comparison
 
-The control run used local assignment in A/A mode, with both arms exposed to
-the threshold promotion. It drew 30,000 shoppers (26,865 inside the catchment)
-for 14 days with seed 7. The data column uses household shopping days for the
+The historical control run used `SHOPFLOOR_BEHAVIOUR=none` and local
+assignment in A/A mode. Both arms received the threshold promotion for 14
+days. The seed-7 run drew 30,000 shoppers, with 26,865 inside the catchment. The data column uses household shopping days for the
 visit rate and basket-level totals for the item and spend averages.
 
 | Metric | Complete Journey | Simulated control | Relative difference |
@@ -78,8 +123,8 @@ input shares.
 | Personal care | 6.91% | 9.34% | −2.673 | $1.50 | $8.70 |
 | Frozen | 14.91% | 16.31% | −1.903 | $0.99 | $4.99 |
 
-The same seed and cohort size in A/B mode yield a 5.97% decrease in
-variant revenue per exposed shopper. The earlier 4–6% lift band describes
+The same seed and cohort size in historical A/B mode yielded a 5.97%
+decrease in variant revenue per exposed shopper. The earlier 4–6% lift band describes
 the original synthetic baseline.
 
 ## Data access

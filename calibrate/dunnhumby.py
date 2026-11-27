@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from shopfloor import config as c
+from shopfloor.behaviour import DEFAULT_TABLE, BehaviourTable, visit_archetype
+from shopfloor.choice import category_probabilities, visit_base_utility
 from shopfloor.population import population
 
 PRICE_QUANTILES = [0, .05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95, 1]
@@ -99,6 +101,141 @@ def distribution(values):
             "p10": float(values.quantile(.1)), "p90": float(values.quantile(.9))}
 
 
+def estimate_promo_response(directory, trips, households, days, multi_unit_shares):
+    campaigns = pd.read_csv(directory / "campaign_desc.csv")
+    assignments = pd.read_csv(directory / "campaign_table.csv")
+    redemptions = pd.read_csv(directory / "coupon_redempt.csv").merge(
+        assignments.drop_duplicates(), on=["CAMPAIGN", "household_key"]
+    )
+    targeted, before, change, redeemed, truncated = [], [], [], [], []
+    for campaign in campaigns.itertuples(index=False):
+        start, end = campaign.START_DAY, min(campaign.END_DAY, days[-1])
+        members = assignments.loc[assignments.CAMPAIGN.eq(campaign.CAMPAIGN), "household_key"]
+        targeted.append(np.isin(households, members))
+        redeemed.append(np.isin(households, redemptions.loc[
+            redemptions.CAMPAIGN.eq(campaign.CAMPAIGN) & redemptions.DAY.between(start, end),
+            "household_key",
+        ]))
+        if end < campaign.END_DAY:
+            truncated.append(int(campaign.CAMPAIGN))
+
+        def weekly_rates(first, last):
+            activity = trips.loc[trips.DAY.between(first, last)].groupby("household_key")
+            values = activity.agg(trips=("spend", "size"), spend=("spend", "sum"))
+            return values.reindex(households, fill_value=0).to_numpy() * (7 / (last - first + 1))
+
+        pre = weekly_rates(start - 56, start - 1)
+        before.append(pre)
+        change.append(weekly_rates(start, end) - pre)
+
+    targeted = np.column_stack(targeted)
+    redeemed = np.column_stack(redeemed)
+    before = np.stack(before, axis=1)
+    change = np.stack(change, axis=1)
+    rng = np.random.default_rng(412)
+    # Reuse each household's bootstrap weight across every campaign and both groups.
+    weights = np.vstack([np.ones(len(households)), rng.multinomial(
+        len(households), np.full(len(households), 1 / len(households)), size=2000
+    )])
+    target_counts = weights @ targeted
+    control_counts = weights.sum(axis=1, keepdims=True) - target_counts
+
+    def total(values):
+        return (weights @ values.reshape(len(households), -1)).reshape(
+            len(weights), len(campaigns), 2
+        )
+
+    target_pre = total(before * targeted[..., None]) / target_counts[..., None]
+    target_change = total(change * targeted[..., None]) / target_counts[..., None]
+    control_change = total(change * ~targeted[..., None]) / control_counts[..., None]
+    relative_lift = (target_change - control_change) / (target_pre + control_change)
+    results = {}
+    for label in ("TypeA", "TypeB", "TypeC", "overall"):
+        mask = (np.ones(len(campaigns), dtype=bool) if label == "overall"
+                else campaigns.DESCRIPTION.eq(label).to_numpy())
+        draws = relative_lift[:, mask].mean(axis=1)
+        results[label] = {
+            "campaigns": int(mask.sum()),
+            "targeted_household_campaigns": int(targeted[:, mask].sum()),
+            "redeeming_household_campaigns": int(redeemed[:, mask].sum()),
+            **{
+                metric: {"relative_lift": draws[0, index],
+                         "ci95": np.percentile(draws[1:, index], [2.5, 97.5]).tolist()}
+                for index, metric in enumerate(("trips_per_week", "spend_per_week"))
+            },
+        }
+    return {
+        "campaign_lift": results,
+        "truncated_campaigns": truncated,
+        "multi_unit_uptake": {
+            "discounted_share": multi_unit_shares[True],
+            "undiscounted_share": multi_unit_shares[False],
+            "increment": float(np.clip(multi_unit_shares[True] - multi_unit_shares[False], 0, 1)),
+        },
+    }
+
+
+def fit_promo_scales(calibration):
+    rng = np.random.default_rng(412)
+    categories = [name for name, *_ in c.CATEGORIES]
+    eligible = [index for index, (*_, promoted) in enumerate(c.CATEGORIES) if promoted]
+    cohort = [shopper for shopper in population(
+        60000, rng,
+        deal_beta=calibration["deal_proneness_beta"],
+        size_probabilities=calibration["household_size_probabilities"],
+        habit_mean=calibration["visit_habit_mean"], habit_sd=calibration["visit_habit_sd"],
+        affinities=[calibration["categories"][name]["affinity"] for name in categories],
+    ) if shopper.distance_km < c.CATCHMENT_KM]
+    table = BehaviourTable(DEFAULT_TABLE)
+    base = np.array([visit_base_utility(shopper) for shopper in cohort])
+    shifts = np.array([table.visit_shifts[(*visit_archetype(shopper), c.VARIANT)] for shopper in cohort])
+    # Integrate over weekdays and the combined Normal weather and visit shock.
+    nodes, weights = np.polynomial.hermite.hermgauss(12)
+    shocks = np.sqrt(2) * np.hypot(c.WEATHER_SD, c.VISIT_NOISE_SD) * nodes
+    offsets = np.add.outer(calibration["day_effects"], shocks).ravel()
+    weights = np.tile(weights / (7 * np.sqrt(np.pi)), 7)
+
+    def visit_rates(scale):
+        return np.sum(expit((base + scale * shifts)[:, None] + offsets) * weights, axis=1)
+
+    baseline = visit_rates(0).mean()
+    response = calibration["promo_response"]
+    trip_lift = response["campaign_lift"]["overall"]["trips_per_week"]["relative_lift"]
+    def visit_lift(scale):
+        return visit_rates(scale).mean() / baseline - 1
+
+    # A negative target cannot be reached by shrinking a positive lift.
+    feasible_lift = np.clip(trip_lift, 0, visit_lift(1))
+    visit_scale = brentq(lambda scale: visit_lift(scale) - feasible_lift, 0, 1)
+
+    # Poisson thinning gives the probability of exactly one unit per category.
+    # Weight each eligible category by that opportunity and its shopper's visit rate.
+    draws = rng.random((len(cohort), 16, len(categories)))
+    prices = np.round(np.stack([
+        np.interp(draws[:, :, i], calibration["unit_price_quantiles"],
+                  calibration["categories"][name]["unit_prices"])
+        for i, name in enumerate(categories)
+    ], axis=-1), 2)
+    probabilities = category_probabilities(
+        np.array([shopper.affinities for shopper in cohort])[:, None, :],
+        np.array([shopper.price_sensitivity for shopper in cohort])[:, None, None],
+        prices,
+    )
+    basket_rates = (calibration["base_items"] + calibration["items_per_person"]
+                    * np.array([shopper.household_size for shopper in cohort]))
+    line_rates = basket_rates[:, None, None] * probabilities[:, :, eligible]
+    opportunity = (line_rates * np.exp(-line_rates)).mean(axis=1) * visit_rates(visit_scale)[:, None]
+    scores = np.array([[table.bogo_score(shopper, categories[i]) for i in eligible]
+                       for shopper in cohort])
+    mean_score = np.average(scores, weights=opportunity)
+    uptake_scale = float(np.clip(response["multi_unit_uptake"]["increment"] / mean_score, 0, 1))
+    response["achieved"] = {
+        "bogo_visit_lift_vs_none": float(visit_lift(visit_scale)),
+        "bogo_second_unit_uptake": float(uptake_scale * mean_score),
+    }
+    return {"visit_shift": visit_scale, "multibuy_uptake": uptake_scale}
+
+
 def calibrate(directory):
     products = pd.read_csv(directory / "product.csv", usecols=[
         "PRODUCT_ID", "DEPARTMENT", "COMMODITY_DESC",
@@ -112,6 +249,10 @@ def calibrate(directory):
     ])
     days = pd.RangeIndex(lines.DAY.min(), lines.DAY.max() + 1)
     households = lines.household_key.unique()
+    multi_unit_shares = {
+        discounted: lines.loc[mask, "QUANTITY"].ge(2).mean()
+        for discounted, mask in ((True, lines.RETAIL_DISC.lt(0)), (False, lines.RETAIL_DISC.eq(0)))
+    }
     lines = lines.join(products, on="PRODUCT_ID")
     excluded = lines.DEPARTMENT.str.contains(
         r"KIOSK|PHARMACY|^RX$|MISC|COUP/|^\s*$", na=True
@@ -148,7 +289,7 @@ def calibrate(directory):
     base, slope = fit_items(trips, sizes)
     size_probabilities = sizes.value_counts(normalize=True).reindex(range(1, 6), fill_value=0)
     histogram, edges = np.histogram(trips.spend, bins=np.arange(61))
-    return {
+    calibration = {
         "households": len(households), "days": len(days), "trips": len(trips),
         "targets": {
             "trips_per_week": float(7 * probabilities.mean()),
@@ -175,6 +316,11 @@ def calibrate(directory):
             "density": (histogram / len(trips)).tolist(),
         },
     }
+
+    response = estimate_promo_response(directory, trips, households, days, multi_unit_shares)
+    calibration["promo_response"] = response
+    response["fitted_scales"] = fit_promo_scales(calibration)
+    return calibration
 
 
 if __name__ == "__main__":

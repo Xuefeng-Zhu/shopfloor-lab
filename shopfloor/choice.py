@@ -30,6 +30,11 @@ class Basket:
     category_gross: tuple[float, ...] = ()
 
 
+def visit_base_utility(shopper: Shopper) -> float:
+    return (shopper.visit_habit + c.DISTANCE_COEFFICIENT * shopper.distance_km
+            + c.VISIT_PRICE_COEFFICIENT * shopper.price_sensitivity)
+
+
 def visit_probability(shopper: Shopper, promo: str, day: int,
                       weather: float = 0, noise: float = 0) -> float:
     behaviour = load_behaviour()
@@ -45,15 +50,19 @@ def visit_probability(shopper: Shopper, promo: str, day: int,
         appeal = affinity * (c.MULTIBUY_APPEAL + c.HOUSEHOLD_APPEAL * (shopper.household_size - 1))
         shift = shopper.deal_proneness * appeal
     utility = (
-        shopper.visit_habit + c.DISTANCE_COEFFICIENT * shopper.distance_km
-        + c.VISIT_PRICE_COEFFICIENT * shopper.price_sensitivity
-        + c.DAY_EFFECTS[day % 7] + weather + noise + shift
+        visit_base_utility(shopper) + c.DAY_EFFECTS[day % 7] + weather + noise + shift
     )
     return float(expit(utility))
 
 
 def padding_probability(gross: float, proneness: float) -> float:
     return baseline_padding_rate(c.THRESHOLD - gross, proneness)
+
+
+def category_probabilities(affinities, price_sensitivity, prices):
+    utilities = np.asarray(affinities) + c.CATEGORY_PRICE_COEFFICIENT * price_sensitivity * prices
+    weights = np.exp(utilities - utilities.max(axis=-1, keepdims=True))
+    return weights / weights.sum(axis=-1, keepdims=True)
 
 
 def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Basket:
@@ -66,11 +75,7 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
             for draw, unit_prices in zip(rng.random(len(LOW)), CATEGORY_UNIT_PRICES)
         ])
     prices = np.round(prices, 2)
-    utilities = np.asarray(shopper.affinities) + (
-        c.CATEGORY_PRICE_COEFFICIENT * shopper.price_sensitivity * prices
-    )
-    weights = np.exp(utilities - utilities.max())
-    probabilities = weights / weights.sum()
+    probabilities = category_probabilities(shopper.affinities, shopper.price_sensitivity, prices)
     quantities = rng.multinomial(count, probabilities)
 
     behaviour = load_behaviour()

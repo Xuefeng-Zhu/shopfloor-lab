@@ -355,5 +355,101 @@
       0.003582115719471329,
       0.0035343010491335584
     ]
+  },
+  "promo_response": {
+    "campaign_lift": {
+      "TypeA": {
+        "campaigns": 5,
+        "targeted_household_campaigns": 3979,
+        "redeeming_household_campaigns": 635,
+        "trips_per_week": {
+          "relative_lift": -0.018803632276037575,
+          "ci95": [
+            -0.03716317713081837,
+            -0.0002002115860487435
+          ]
+        },
+        "spend_per_week": {
+          "relative_lift": -0.0011275643960419162,
+          "ci95": [
+            -0.02087114785052167,
+            0.019305611566254814
+          ]
+        }
+      },
+      "TypeB": {
+        "campaigns": 19,
+        "targeted_household_campaigns": 2655,
+        "redeeming_household_campaigns": 210,
+        "trips_per_week": {
+          "relative_lift": -0.03070111698558033,
+          "ci95": [
+            -0.05426185768973593,
+            -0.002609008125959031
+          ]
+        },
+        "spend_per_week": {
+          "relative_lift": 0.0007854760469073258,
+          "ci95": [
+            -0.025783338252740262,
+            0.036277876013228856
+          ]
+        }
+      },
+      "TypeC": {
+        "campaigns": 6,
+        "targeted_household_campaigns": 574,
+        "redeeming_household_campaigns": 44,
+        "trips_per_week": {
+          "relative_lift": -0.04599632632532361,
+          "ci95": [
+            -0.12187229942586648,
+            0.06285681449513926
+          ]
+        },
+        "spend_per_week": {
+          "relative_lift": -0.0024773411585021833,
+          "ci95": [
+            -0.07365791016610247,
+            0.0904361113390372
+          ]
+        }
+      },
+      "overall": {
+        "campaigns": 30,
+        "targeted_household_campaigns": 7208,
+        "redeeming_household_campaigns": 889,
+        "trips_per_week": {
+          "relative_lift": -0.03177724473527186,
+          "ci95": [
+            -0.05257730805282849,
+            -0.002440189780364213
+          ]
+        },
+        "spend_per_week": {
+          "relative_lift": -0.000185927467999452,
+          "ci95": [
+            -0.023573188923271107,
+            0.030943569158235377
+          ]
+        }
+      }
+    },
+    "truncated_campaigns": [
+      24
+    ],
+    "multi_unit_uptake": {
+      "discounted_share": 0.24420310876375453,
+      "undiscounted_share": 0.16407358413206774,
+      "increment": 0.0801295246316868
+    },
+    "achieved": {
+      "bogo_visit_lift_vs_none": 0.0,
+      "bogo_second_unit_uptake": 0.0801295246316868
+    },
+    "fitted_scales": {
+      "visit_shift": 0.0,
+      "multibuy_uptake": 0.14540427959024954
+    }
   }
 }

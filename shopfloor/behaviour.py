@@ -14,8 +14,9 @@ from . import config as c
 from .population import PRICE_SENSITIVITY_MEDIAN, Shopper
 
 DEFAULT_TABLE = Path(__file__).resolve().parents[1] / "data/behaviour/cloudflare__clef-flash.json"
-VISIT_SHIFT_SCALE = 1.0
-MULTIBUY_UPTAKE_SCALE = 1.0
+_FITTED_SCALES = (c.CALIBRATION or {}).get("promo_response", {}).get("fitted_scales", {})
+VISIT_SHIFT_SCALE = _FITTED_SCALES.get("visit_shift", 1.0)
+MULTIBUY_UPTAKE_SCALE = _FITTED_SCALES.get("multibuy_uptake", 1.0)
 
 
 def nearest(value: float, grid: tuple[int, ...]) -> int:
@@ -85,10 +86,12 @@ class BehaviourTable:
         ratio = np.interp(gap, gaps, probabilities) / self.padding_mean
         return min(max(float(baseline * ratio), 0.0), 1.0)
 
-    def bogo_probability(self, shopper: Shopper, category: str) -> float:
+    def bogo_score(self, shopper: Shopper, category: str) -> float:
         key = (*segment(shopper), nearest(shopper.household_size, (1, 4)))
-        p = self.bogo_rates[key].get(category, self.bogo_means[key])
-        return min(max(p * MULTIBUY_UPTAKE_SCALE, 0.0), 1.0)
+        return self.bogo_rates[key].get(category, self.bogo_means[key])
+
+    def bogo_probability(self, shopper: Shopper, category: str) -> float:
+        return min(max(self.bogo_score(shopper, category) * MULTIBUY_UPTAKE_SCALE, 0.0), 1.0)
 
 
 @lru_cache

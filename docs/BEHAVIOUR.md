@@ -2,9 +2,9 @@
 
 The dunnhumby calibration in `data/calibration.json` supplies the simulator's
 baseline visit habits, basket sizes, category preferences, and price
-distributions. It does not estimate how the same shoppers would respond to
-these two offers. The simulator uses a System One decision model to vary
-promo response by shopper archetype. Cloudflare Clef-flash, served by Workers
+distributions. It also supplies aggregate campaign response anchors. The
+simulator uses a System One decision model to vary promo response by shopper
+archetype. Cloudflare Clef-flash, served by Workers
 AI, answers structured yes/no questions with a Jev-compatible probability.
 The prompts in `behaviour/decision_probe.py` fix the scenario and ask about a
 trip, an extra item at checkout, or a second unit. This makes the responses
@@ -20,9 +20,13 @@ The simulator anchors promo response to the calibrated baseline through the
 following rules.
 
 - **Visits.** Subtract the no-promo logit from the offer logit for the same
-  archetype. Multiply by `VISIT_SHIFT_SCALE` (default 1.0) and add the result
-  to the baseline visit utility. Use the nearest household size (1, 2, 4) and
-  distance (1, 3, 6 km), with ties going to the lower value. Price sensitivity
+  archetype. Multiply by `VISIT_SHIFT_SCALE` and add the result to the
+  baseline visit utility. The empirical overall trip lift is −3.18%.
+  Clef-flash predicts a positive BOGO lift over no offer at positive scales.
+  The constrained fit reaches zero, so the default adds no promo visit
+  shift and both offers share the same modeled daily visit probability. Use
+  the nearest household size (1, 2, 4) and distance (1, 3, 6 km), with ties
+  going to the lower value. Price sensitivity
   is high above the median of the synthetic population distribution. Deal
   types other than threshold and multibuy map to neutral.
 - **Threshold padding.** Multiply the existing linear padding rate, including
@@ -32,11 +36,12 @@ following rules.
   allows an extra item only for a positive gap below the $12 padding window
   and when an available item can close the gap.
 - **BOGO uptake.** For an eligible category with one unit in the basket, use
-  the archetype's second-unit score times `MULTIBUY_UPTAKE_SCALE` (default 1.0),
+  the archetype's second-unit score times `MULTIBUY_UPTAKE_SCALE` (0.145404),
   clamped to [0, 1]. Map household size to the nearest of 1 and 4. Use the
   archetype's mean across probed categories for an unprobed category such as
-  bakery. This conditional add-on uses the raw score as a simulation
-  assumption because there is no calibrated second-unit response rate.
+  bakery. This fit gives 8.0130% average uptake per eligible opportunity,
+  matching the 8.0130 percentage-point gap between the discounted and
+  undiscounted multi-unit line shares.
   Existing pairs still receive the offer discount.
 
 ## Sanity checks
@@ -71,7 +76,6 @@ and model choice. Both Clef variants score BOGO above the threshold offer for
 threshold-preferring shoppers, and Clef-flash's mean visit scores rise again
 from 3 to 6 km. The comparison checks are qualitative and use rounded group
 means. The visit prompt covers a week, while the simulator applies the log-odds
-shift to each day. Neither response scale has been fitted to observed
-promotional outcomes, and the basket model has no inventory or substitution
-effects. Aggregate experiment lifts measure the consequences of these
+shift to each day. The empirical anchors pool campaigns and retail discounts
+across offer types. The basket model has no inventory or substitution effects. Aggregate experiment lifts measure the consequences of these
 assumptions in the simulator.

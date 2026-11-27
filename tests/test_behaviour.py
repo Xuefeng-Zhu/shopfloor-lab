@@ -35,7 +35,17 @@ def test_load_behaviour(table, monkeypatch):
     assert behaviour.load_behaviour() is None
 
 
-def test_nearest_archetype_and_visit_shift(table, shopper):
+def test_fitted_scales_are_loaded():
+    response = json.loads(c.CALIBRATION_PATH.read_text())["promo_response"]
+    fitted = response["fitted_scales"]
+    assert 0 <= behaviour.VISIT_SHIFT_SCALE == fitted["visit_shift"] <= 1
+    if fitted["visit_shift"] == 0:
+        assert response["campaign_lift"]["overall"]["trips_per_week"]["relative_lift"] <= 0
+    assert 0 < behaviour.MULTIBUY_UPTAKE_SCALE == fitted["multibuy_uptake"] <= 1
+
+
+def test_nearest_archetype_and_visit_shift(table, shopper, monkeypatch):
+    monkeypatch.setattr(behaviour, "VISIT_SHIFT_SCALE", 0.25)
     shopper = replace(shopper, deal_type="other", price_sensitivity=PRICE_SENSITIVITY_MEDIAN,
                       household_size=3, distance_km=4.6)
     assert behaviour.visit_archetype(shopper) == ("neutral", "low", 2, 6)
@@ -49,7 +59,7 @@ def test_nearest_archetype_and_visit_shift(table, shopper):
         if (row["deal"], row["sens"], row["hh"], row["dist"]) == ("multibuy", "high", 4, 3)
     }
     assert table.promo_shift(shopper, c.VARIANT) == pytest.approx(
-        logit(probabilities[c.VARIANT]) - logit(probabilities["none"])
+        behaviour.VISIT_SHIFT_SCALE * (logit(probabilities[c.VARIANT]) - logit(probabilities["none"]))
     )
 
 
@@ -69,8 +79,10 @@ def test_padding_decreases_with_gap_inside_window(table, shopper):
 def test_bogo_category_fallback(table, shopper):
     shopper = replace(shopper, deal_type="multibuy", household_size=3)
     rates = table.bogo_rates[(*behaviour.segment(shopper), 4)]
-    assert table.bogo_probability(shopper, "dairy") == rates["dairy"]
-    assert table.bogo_probability(shopper, "bakery") == pytest.approx(np.mean(list(rates.values())))
+    assert table.bogo_probability(shopper, "dairy") == rates["dairy"] * behaviour.MULTIBUY_UPTAKE_SCALE
+    assert table.bogo_probability(shopper, "bakery") == pytest.approx(
+        np.mean(list(rates.values())) * behaviour.MULTIBUY_UPTAKE_SCALE
+    )
 
 
 def test_simulation_with_behaviour_is_deterministic(table):
