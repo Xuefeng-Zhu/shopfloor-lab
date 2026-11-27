@@ -36,7 +36,7 @@ following rules.
   allows an extra item only for a positive gap below the $12 padding window
   and when an available item can close the gap.
 - **BOGO uptake.** For an eligible category with one unit in the basket, use
-  the archetype's second-unit score times `MULTIBUY_UPTAKE_SCALE` (0.145404),
+  the archetype's second-unit score times `MULTIBUY_UPTAKE_SCALE` (0.144925),
   clamped to [0, 1]. Map household size to the nearest of 1 and 4. Use the
   archetype's mean across probed categories for an unprobed category such as
   bakery. This fit gives 8.0130% average uptake per eligible opportunity,

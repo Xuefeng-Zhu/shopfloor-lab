@@ -8,7 +8,7 @@ import sys
 import pandas as pd
 
 from flagsmith_admin import (
-    FEATURE_ID, METRIC_IDS, VARIANT_ID, call, environment, environment_argument, feature_state,
+    call, environment, environment_argument, feature_state, listing, project_argument,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -19,6 +19,7 @@ from shopfloor.analysis import analyze
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     environment_argument(parser)
+    project_argument(parser)
     parser.add_argument("--experiment", type=int, required=True)
     parser.add_argument("--run", type=Path, help="saved run directory (defaults to latest matching run)")
     parser.add_argument("--apply", action="store_true")
@@ -26,7 +27,8 @@ def main():
     base = environment(parser, args)
     path = f"{base}/experiments/{args.experiment}/"
     exp = call("GET", path)
-    if exp["feature"]["id"] != FEATURE_ID or exp["status"] not in ("running", "paused", "completed"):
+    feature = exp["feature"]
+    if feature.get("name") != c.FEATURE or exp["status"] not in ("running", "paused", "completed"):
         parser.error("Expected a running, paused or completed weekly_promo experiment.")
     candidates = [Path(args.run)] if args.run else sorted(Path("runs").glob("*/"), reverse=True)
     rehearsal = candidates[0] / "report.json" if args.run else None
@@ -54,11 +56,30 @@ def main():
             parser.error("No matching saved Flagsmith A/B run. Supply its directory with --run.")
     if local is None:
         local = analyze(pd.read_csv(run / "shoppers.csv"), metadata)
+    metric_ids = []
+    attached = {row["metric"] for row in exp["metrics"]}
+    catalog = [row for row in listing(f"{base}/experiment-metrics/") if row["id"] in attached]
+    for event, aggregation in (("purchase", "sum"), ("gross_margin", "sum"), ("store_visit", "occurrence")):
+        matches = [row["id"] for row in catalog if row["aggregation"] == aggregation
+                   and (row.get("definition") or {}).get("event", row.get("event_name")) == event]
+        if len(matches) != 1:
+            parser.error(f"Expected one attached {event}/{aggregation} metric.")
+        metric_ids.extend(matches)
+    state = feature_state(base, feature["id"])
+    variant_ids = [row["multivariate_feature_option"] for row in state["multivariate_feature_state_values"]
+                   if row.get("key") == c.VARIANT]
+    # The environment state can omit keys on allocation rows. Use the flag definition then.
+    if not variant_ids:
+        options = listing(f"projects/{args.project}/features/{feature['id']}/mv-options/")
+        variant_ids = [row["id"] for row in options if row.get("key") == c.VARIANT]
+    if len(variant_ids) != 1:
+        parser.error(f"Expected one {c.VARIANT} option on the experiment flag.")
+    variant_id, = variant_ids
     snapshot = call("GET", f"{path}results/").get("results") or {}
     payload = snapshot.get("payload") or {}
     by_id = {row["metric_id"]: row for row in payload.get("metrics", [])}
     try:
-        revenue, margin, visit = [by_id[metric]["inference"][c.VARIANT] for metric in METRIC_IDS]
+        revenue, margin, visit = [by_id[metric]["inference"][c.VARIANT] for metric in metric_ids]
         warehouse_pass = (
             revenue["lift"] >= c.REVENUE_MDE and revenue["ci_low"] > 0
             and margin["ci_low"] >= -c.MARGIN_TOLERANCE
@@ -70,7 +91,7 @@ def main():
         parser.error("The warehouse has not returned a usable result for all three metrics.")
     ship = local["decision"] == "Ship" and warehouse_pass
     weight = 100 if ship else 0
-    decision = {"rollout_decision": "variant", "rollout_variant": VARIANT_ID} if ship else {
+    decision = {"rollout_decision": "variant", "rollout_variant": variant_id} if ship else {
         "rollout_decision": "control",
     }
     print(f"Local readout {run}: {local['decision']}. "
@@ -83,10 +104,10 @@ def main():
         exp = call("POST", f"{path}complete/", decision)
     if exp["status"] != "completed" or any(exp.get(key) != value for key, value in decision.items()):
         raise SystemExit("Experiment completion does not match the requested decision.")
-    state = feature_state(base, FEATURE_ID)
+    state = feature_state(base, feature["id"])
     weights = {row["multivariate_feature_option"]: row["percentage_allocation"]
                for row in state["multivariate_feature_state_values"]}
-    actual = weights.get(VARIANT_ID, 0)
+    actual = weights.get(variant_id, 0)
     if not state["enabled"] or (not ship and state["feature_state_value"] != c.CONTROL):
         raise SystemExit("Flagsmith completed the experiment but the flag baseline is unexpected.")
     if actual != weight:
