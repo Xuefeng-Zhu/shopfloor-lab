@@ -3,6 +3,7 @@
 import json
 import math
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import typer
 from click import ClickException
@@ -65,7 +66,7 @@ def rank(candidates: list[Candidate]) -> list[Candidate]:
 
 def print_plan(plan: Plan) -> None:
     typer.echo(json.dumps(asdict(plan), indent=2, ensure_ascii=False))
-    typer.echo(f"Approval command: python -m shopfloor agent approve {plan.id} {plan.sha256} --apply")
+    typer.echo(f"Approval command: python -m shopfloor agent approve {plan.id} --apply")
 
 
 @app.callback()
@@ -136,10 +137,17 @@ def percentage(value: float) -> str:
 
 
 @app.command()
-def approve(plan_id: str, approval_hash: str, apply: bool = typer.Option(False, "--apply"),
-            start: bool = typer.Option(False, "--start")) -> None:
-    """Preview a plan, or apply it with the supplied approval hash and --apply."""
+def approve(
+    plan_id: str,
+    apply: bool = typer.Option(False, "--apply"),
+    start: bool = typer.Option(False, "--start"),
+    demo_approver: Path | None = typer.Option(
+        None, "--demo-approver", help="Read the approval hash from a separate operator file."),
+) -> None:
+    """Read an operator's approval, then preview or apply the plan."""
     try:
+        approval_hash = (demo_approver.read_text(encoding="utf-8").strip()
+                         if demo_approver is not None else typer.prompt("Type the plan SHA-256"))
         result = tools.apply(plan_id, approval_hash, confirm=apply, start=start, actor="cli")
     except (ValueError, OSError) as error:
         raise typer.BadParameter(str(error)) from None

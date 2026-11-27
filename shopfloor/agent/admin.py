@@ -92,14 +92,13 @@ class Admin:
         feature = self.call("POST", self.features, {
             "name": f"{config['flag_key']}_agent_{plan.id}", "type": "MULTIVARIATE",
             "default_enabled": False, "initial_value": control,
-            "multivariate_options": [{
-                "type": "unicode", "string_value": variant,
-                "key": config["variant_key"], "default_percentage_allocation": 0,
-            }],
         })
-        options = feature.get("multivariate_options") or list(
-            self.listing(f"{self.features}{feature['id']}/mv-options/"))
-        option, = [row for row in options if row["key"] == config["variant_key"]]
+        option = self.call("POST", f"{self.features}{feature['id']}/mv-options/", {
+            "feature": feature["id"], "type": "unicode", "string_value": variant,
+            "key": config["variant_key"], "default_percentage_allocation": 0,
+        })
+        if option["key"] != config["variant_key"]:
+            raise ValueError("Flagsmith did not save the experiment variant key.")
         metrics = [config["primary"], *config["guardrails"], *config.get("secondary", [])]
         experiment = self.call("POST", path, {
             "feature": feature["id"], "name": f"Shopfloor Agent {plan.id}",

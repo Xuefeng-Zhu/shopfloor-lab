@@ -90,15 +90,14 @@ def test_create_preserves_candidate_and_start_requires_new_hash(monkeypatch):
     with pytest.raises(ValueError, match="hash"):
         tools.apply(replacement["id"], original.sha256, confirm=True)
     calls = mock_http(monkeypatch, [
-        ("POST", "/features/", {"id": 7, "name": "created", "multivariate_options": [
-            {"key": "treatment", "id": 12},
-        ]}),
+        ("POST", "/features/", {"id": 7, "name": "created"}),
+        ("POST", "/features/7/mv-options/", {"key": "treatment", "id": 12}),
         ("POST", "/experiments/", {"id": 9, "status": "created"}),
         ("POST", "/experiments/9/start/", {"id": 9, "status": "running"}),
     ])
     assert tools.apply(replacement["id"], replacement["sha256"], confirm=True)["status"] == "running"
-    assert json.loads(calls[0][2]["multivariate_options"][0]["string_value"]) == config["offers"]["treatment"]
-    assert json.loads(calls[1][2]["hypothesis"])["rehearsal"] == config
+    assert json.loads(calls[1][2]["string_value"]) == config["offers"]["treatment"]
+    assert json.loads(calls[2][2]["hypothesis"])["rehearsal"] == config
 
 
 def test_watch_proposes_without_applying(monkeypatch):
@@ -230,3 +229,38 @@ def test_experiment_results_still_reads_during_refresh_cooldown(monkeypatch):
     monkeypatch.setattr("shopfloor.agent.admin.requests.request", request)
     assert tools.experiment_results(7) == {"results": None, "refresh_http_status": 429}
     assert methods == ["POST", "GET"]
+
+
+@pytest.mark.parametrize("source", ["stdin", "operator-file"])
+def test_cli_approves_with_operator_input(monkeypatch, tmp_path, source):
+    calls = mock_http(monkeypatch, [
+        ("GET", "/features/?search=promo_kill_switch", [{"name": "promo_kill_switch", "id": 5}]),
+        ("GET", "/featurestates/?feature=5", [
+            {"id": 7, "feature": 5, "identity": None, "feature_segment": None},
+        ]),
+        ("PATCH", "/featurestates/7/", {}),
+    ])
+    plan = tools.propose_plan("kill_switch_on", {})
+    args = ["agent", "approve", plan.id, "--apply"]
+    supplied = f"{plan.sha256}\n"
+    if source == "operator-file":
+        approval = tmp_path / "operator-approval"
+        approval.write_text(supplied)
+        args.extend(["--demo-approver", str(approval)])
+        supplied = ""
+    result = CliRunner().invoke(app, args, input=supplied)
+    assert result.exit_code == 0, result.output
+    assert ("Type the plan SHA-256" in result.output) == (source == "stdin")
+    assert calls[-1][2] == {"enabled": True}
+
+
+def test_cli_refuses_argument_hash_and_missing_operator_file(tmp_path):
+    plan = tools.propose_plan("kill_switch_on", {})
+    args = ["agent", "approve", plan.id, "--apply"]
+    for result in (
+        CliRunner().invoke(app, [*args, plan.sha256]),
+        CliRunner().invoke(app, [*args, "--demo-approver", str(tmp_path / "missing")]),
+        CliRunner().invoke(app, args, input="bad\n"),
+    ):
+        assert result.exit_code != 0
+    assert [row["event"] for row in rows("plans.jsonl")] == ["plan"]

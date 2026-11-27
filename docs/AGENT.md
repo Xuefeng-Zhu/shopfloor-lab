@@ -37,8 +37,10 @@ Choose a provider with `--model` or `SHOPFLOOR_LLM`. Use
 
 Copy the exact approval command from the selected plan after reviewing its
 offer, metrics and destination. The command uses
-`python -m shopfloor agent approve PLAN_ID SHA256 --apply`. Run it in the
-prepared virtual environment. Omitting `--apply` previews the saved plan.
+`python -m shopfloor agent approve PLAN_ID --apply`. Type the reviewed SHA-256 at
+the prompt. For a recorded demo, `--demo-approver /path/to/operator-file` reads the
+hash from a separate file supplied by the operator. Omitting `--apply` previews
+the saved plan.
 Approval is single-use and expires 30 minutes after proposal.
 
 Creating an experiment provisions a dedicated multivariate flag with the
