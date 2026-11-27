@@ -3,11 +3,26 @@
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.optimize import brentq
+from scipy.special import ndtr
 
 from .config import (
     BASELINE_AFFINITIES, DEAL_PRONENESS_BETA, HOUSEHOLD_SIZE_PROBABILITIES,
     VISIT_HABIT_MEAN, VISIT_HABIT_SD,
 )
+
+
+INCOME_PROBABILITIES = (0.28, 0.49, 0.23)
+PRICE_SENSITIVITY_LOG_MEANS = tuple(0.20 - 0.30 * income for income in range(3))
+PRICE_SENSITIVITY_LOG_SD = 0.28
+
+# Solve for the median of the population's mixture of lognormal distributions.
+PRICE_SENSITIVITY_MEDIAN = np.exp(brentq(
+    lambda x: np.dot(INCOME_PROBABILITIES, ndtr(
+        (x - np.asarray(PRICE_SENSITIVITY_LOG_MEANS)) / PRICE_SENSITIVITY_LOG_SD
+    )) - 0.5,
+    min(PRICE_SENSITIVITY_LOG_MEANS), max(PRICE_SENSITIVITY_LOG_MEANS),
+))
 
 
 @dataclass(frozen=True)
@@ -27,13 +42,15 @@ def population(size: int, rng: np.random.Generator, *,
                deal_beta: tuple[float, float] = DEAL_PRONENESS_BETA) -> list[Shopper]:
     shoppers = []
     for index in range(1, size + 1):
-        income = int(rng.choice(3, p=(0.28, 0.49, 0.23)))
+        income = int(rng.choice(3, p=INCOME_PROBABILITIES))
         shoppers.append(Shopper(
             id=f"shopper-{index:05d}",
             distance_km=float(rng.lognormal(1.10, 0.78)),
             household_size=int(rng.choice(5, p=HOUSEHOLD_SIZE_PROBABILITIES)) + 1,
             income_band=("low", "middle", "high")[income],
-            price_sensitivity=float(rng.lognormal(0.20 - 0.30 * income, 0.28)),
+            price_sensitivity=float(rng.lognormal(
+                PRICE_SENSITIVITY_LOG_MEANS[income], PRICE_SENSITIVITY_LOG_SD
+            )),
             deal_proneness=float(rng.beta(*deal_beta)),
             deal_type="threshold" if rng.random() < 0.47 else "multibuy",
             visit_habit=float(rng.normal(VISIT_HABIT_MEAN, VISIT_HABIT_SD)),

@@ -14,7 +14,8 @@ from shopfloor.power import required_per_arm
 from shopfloor.simulate import simulate, write_run
 
 
-def test_higher_price_sensitivity_reduces_visit_probability():
+def test_higher_price_sensitivity_reduces_visit_probability(monkeypatch):
+    monkeypatch.setenv("SHOPFLOOR_BEHAVIOUR", "none")
     shopper = population(1, np.random.default_rng(5))[0]
     sensitive = replace(shopper, price_sensitivity=shopper.price_sensitivity + 1)
     for promo in (c.CONTROL, c.VARIANT):
@@ -38,7 +39,9 @@ def test_local_assignment_is_stable_and_balanced():
 
 @pytest.fixture(scope="module")
 def aa():
-    return simulate(3000, 14, LocalAssigner(), "aa", 7)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("SHOPFLOOR_BEHAVIOUR", "none")
+        return simulate(3000, 14, LocalAssigner(), "aa", 7)
 
 
 def test_aa_revenue_and_power(aa):
@@ -59,7 +62,9 @@ def test_calibrated_control_matches_complete_journey(aa):
 
 @pytest.fixture(scope="module")
 def ab():
-    return simulate(c.RUN_SHOPPERS, c.RUN_DAYS, LocalAssigner(), "ab", 7)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("SHOPFLOOR_BEHAVIOUR", "none")
+        return simulate(c.RUN_SHOPPERS, c.RUN_DAYS, LocalAssigner(), "ab", 7)
 
 
 @pytest.mark.skipif(c.CALIBRATION is not None, reason="Revenue band was fitted to the synthetic baseline")

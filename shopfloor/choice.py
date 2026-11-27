@@ -6,11 +6,10 @@ import numpy as np
 from scipy.special import expit
 
 from . import config as c
+from .behaviour import baseline_padding_rate, load_behaviour
 from .population import Shopper
 
-LOW, HIGH, MARGIN, PROMOTED = (np.array(column) for column in zip(
-    *(category[1:] for category in c.CATEGORIES)
-))
+CATEGORY_NAMES, LOW, HIGH, MARGIN, PROMOTED = (np.array(column) for column in zip(*c.CATEGORIES))
 
 
 if c.CALIBRATION is not None:
@@ -33,24 +32,28 @@ class Basket:
 
 def visit_probability(shopper: Shopper, promo: str, day: int,
                       weather: float = 0, noise: float = 0) -> float:
-    if promo == c.CONTROL:
+    behaviour = load_behaviour()
+    if behaviour is not None:
+        shift = behaviour.promo_shift(shopper, promo)
+    elif promo == "none":
+        shift = 0.0
+    elif promo == c.CONTROL:
         appeal = c.THRESHOLD_APPEAL * (1.0 if shopper.deal_type == "threshold" else 0.2)
+        shift = shopper.deal_proneness * appeal
     else:
         affinity = 1.0 if shopper.deal_type == "multibuy" else 0.2
         appeal = affinity * (c.MULTIBUY_APPEAL + c.HOUSEHOLD_APPEAL * (shopper.household_size - 1))
+        shift = shopper.deal_proneness * appeal
     utility = (
         shopper.visit_habit + c.DISTANCE_COEFFICIENT * shopper.distance_km
         + c.VISIT_PRICE_COEFFICIENT * shopper.price_sensitivity
-        + c.DAY_EFFECTS[day % 7] + weather + noise + shopper.deal_proneness * appeal
+        + c.DAY_EFFECTS[day % 7] + weather + noise + shift
     )
     return float(expit(utility))
 
 
 def padding_probability(gross: float, proneness: float) -> float:
-    gap = c.THRESHOLD - gross
-    if 0 < gap < c.PADDING_WINDOW:
-        return proneness * (1 - gap / c.PADDING_WINDOW)
-    return 0.0
+    return baseline_padding_rate(c.THRESHOLD - gross, proneness)
 
 
 def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Basket:
@@ -70,22 +73,34 @@ def choose_basket(shopper: Shopper, promo: str, rng: np.random.Generator) -> Bas
     probabilities = weights / weights.sum()
     quantities = rng.multinomial(count, probabilities)
 
+    behaviour = load_behaviour()
     discount = 0.0
     if promo == c.CONTROL:
         gross = round(float(quantities @ prices), 2)
         proneness = shopper.deal_proneness * (1.0 if shopper.deal_type == "threshold" else 0.5)
-        if rng.random() < padding_probability(gross, proneness):
+        probability = (
+            padding_probability(gross, proneness) if behaviour is None
+            else behaviour.padding_probability(shopper, c.THRESHOLD - gross, proneness)
+        )
+        if rng.random() < probability:
             options = np.flatnonzero(prices >= c.THRESHOLD - gross - 1e-9)
             if options.size:
                 available = probabilities[options]
                 quantities[rng.choice(options, p=available / available.sum())] += 1
         if round(float(quantities @ prices), 2) >= c.THRESHOLD:
             discount = c.THRESHOLD_DISCOUNT
-    else:
-        affinity = 1.0 if shopper.deal_type == "multibuy" else 0.5
-        extras = (PROMOTED & (quantities > 0)) & (
-            rng.random(len(prices)) < c.MULTIBUY_UPTAKE * shopper.deal_proneness * affinity
-        )
+    elif promo == c.VARIANT:
+        if behaviour is None:
+            affinity = 1.0 if shopper.deal_type == "multibuy" else 0.5
+            eligible = PROMOTED & (quantities > 0)
+            uptake = c.MULTIBUY_UPTAKE * shopper.deal_proneness * affinity
+        else:
+            eligible = PROMOTED & (quantities == 1)
+            uptake = [
+                behaviour.bogo_probability(shopper, category) if candidate else 0.0
+                for category, candidate in zip(CATEGORY_NAMES, eligible)
+            ]
+        extras = eligible & (rng.random(len(prices)) < uptake)
         quantities += extras
         discount = round(float(((quantities // 2) * PROMOTED) @ prices) * c.MULTIBUY_DISCOUNT, 2)
 
