@@ -94,6 +94,8 @@ class AdminAPI:
             url.username or url.password or url.query or url.fragment
         ):
             raise ValueError("Use an HTTP(S) Flagsmith base URL without credentials, query or fragment")
+        if url.scheme == "http" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError("Use HTTPS or a loopback tunnel for authenticated bootstrap")
         if not self.root.endswith("/api/v1"):
             self.root += "/api/v1"
         self.session = session
@@ -113,7 +115,12 @@ class AdminAPI:
         self.session.headers["Authorization"] = f"Token {result['key']}"
 
     def list(self, path, **params):
+        seen = set()
         while True:
+            page = tuple(sorted(params.items()))
+            if page in seen:
+                raise RuntimeError("Flagsmith returned a repeated pagination link")
+            seen.add(page)
             data = self.request("GET", path, params={"page_size": 200, **params})
             if isinstance(data, list):
                 yield from data

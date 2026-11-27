@@ -21,6 +21,10 @@ function apiRoot(input) {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error("Enter an HTTP(S) base URL without credentials, query, or fragment.");
   }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"];
+  if (!window.isSecureContext || (url.protocol === "http:" && !loopback.includes(url.hostname))) {
+    throw new Error("Use HTTPS for authenticated connections or open the console and API through loopback.");
+  }
   const base = url.href.replace(/\/+$/, "");
   return base.endsWith("/api/v1") ? base : base + "/api/v1";
 }
@@ -40,8 +44,12 @@ async function request(connection, path, method = "GET", data) {
 async function list(connection, path, params = {}) {
   let query = new URLSearchParams({ page_size: 200, ...params });
   const rows = [];
+  const seen = new Set();
   while (query) {
-    const data = await request(connection, path + "?" + query);
+    const page = query.toString();
+    if (seen.has(page)) throw new Error("Flagsmith returned a repeated pagination link.");
+    seen.add(page);
+    const data = await request(connection, path + "?" + page);
     if (Array.isArray(data)) return data;
     rows.push(...data.results);
     query = data.next ? new URL(data.next, connection.root).searchParams : null;
@@ -59,11 +67,15 @@ function probeId(region, format, tier) {
 
 async function liveSnapshot(connection, environment) {
   const path = `environments/${encodeURIComponent(environment.key)}/`;
-  const [kills, calendars, probes] = await Promise.all([
+  const [killStates, calendarStates, probes] = await Promise.all([
     list(connection, path + "featurestates/", { feature: connection.kill }),
     list(connection, path + "featurestates/", { feature: connection.calendar }),
     list(connection, path + "identities/", { q: "retail-probe-" }),
   ]);
+  const isBase = (row) => row.identity == null && row.feature_segment == null;
+  const kills = killStates.filter(isBase);
+  const calendars = calendarStates.filter(isBase);
+  if (calendars.length !== 1) throw new Error("Expected one environment state for promo_calendar.");
   if (kills.length !== 1) throw new Error("Expected one environment state for promo_kill_switch.");
   const evaluations = await Promise.all(probes.map(async ({ id, identifier }) => {
     const rows = await request(connection, path + `identities/${id}/featurestates/all/`);
@@ -232,7 +244,7 @@ function updateControls() {
   $("environment").disabled = state.busy || !state.environments?.length;
   $("connect").disabled = state.busy;
   $("disconnect").disabled = state.busy;
-  $("kill").disabled = state.busy || !state.snapshot || Boolean(state.connection?.readOnly);
+  $("kill").disabled = state.busy || !state.snapshot;
 }
 
 async function run(action) {
@@ -266,16 +278,16 @@ async function refresh() {
   const snapshot = demo ? demoSnapshot(environment) : await liveSnapshot(state.connection, environment);
   renderSnapshot(snapshot);
   const count = Object.keys(snapshot.flags).length;
-  status(`${demo ? "Demo mode" : state.connection.readOnly ? "Connected · read-only" : "Connected"} · ${count}/18 store probes`);
+  status(`${demo ? "Demo mode" : "Connected"} · ${count}/18 store probes`);
 }
 
-async function connect(base, token, readOnly = false) {
+async function connect(base, token) {
   renderSnapshot(null);
   setEnvironments([]);
   state.connection = null;
   sessionStorage.removeItem(storageKey);
   $("disconnect").hidden = true;
-  const connection = { root: apiRoot(base), token: token.trim(), readOnly };
+  const connection = { root: apiRoot(base), token: token.trim() };
   status("Connecting to Flagsmith…");
   const org = (await list(connection, "organisations/")).find(({ name }) => name === "Retail Store");
   if (!org) throw new Error("Retail Store organisation missing. Run the bootstrap first.");
@@ -295,10 +307,9 @@ async function connect(base, token, readOnly = false) {
   }
   state.connection = connection;
   setEnvironments(environments);
-  if (!readOnly) {
-    sessionStorage.setItem(storageKey, JSON.stringify({ base, token: connection.token }));
-    $("disconnect").hidden = false;
-  }
+  sessionStorage.setItem(storageKey, JSON.stringify({ base, token: connection.token }));
+  $("token").value = "";
+  $("disconnect").hidden = false;
   await refresh();
 }
 
@@ -370,15 +381,7 @@ run(async () => {
   if (mode === null) {
     const response = await fetch("demo-config.json", { cache: "no-store" });
     if (!response.ok) throw new Error("Could not load the console configuration.");
-    const { base, token, defaultDemo } = await response.json();
-    if (base && token) {
-      $("connection").hidden = true;
-      $("mode-link").textContent = "Connect with your token";
-      $("mode-link").href = "?demo=0";
-      await connect(base, token, true);
-      await bundledReport();
-      return;
-    }
+    const { defaultDemo } = await response.json();
     demo = defaultDemo === true;
   }
 

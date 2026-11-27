@@ -85,7 +85,13 @@ PY
 
 Install Debian's `python3-requests` package if needed for the bootstrap. The bootstrap is resumable and seeds 2,000 shoppers plus 18 console probes in each of `store-staging` and `store-prod`, with 13 segments and six project flags.
 
-The public console configuration is generated on the VM with `base` set to the deployed API origin and `token` set to a dedicated demo user's token. Give that user ordinary organisation membership, `VIEW_PROJECT` on Retail Store, and `VIEW_ENVIRONMENT` and `VIEW_IDENTITIES` on the two retail environments. The deployed token returned HTTP 200 for flag and identity reads and HTTP 403 for flag writes in both environments. The console disables its kill-switch control in this mode. An operator can connect with a separate token using `?demo=0`. If deploying without a scoped token, use `{"defaultDemo":true}` in the VM's `console/demo-config.json` to open the bundled demo by default. The tracked file contains an empty object.
+The recorded deployment used a scoped read-only demo token and verified HTTP
+200 for flag and identity reads and HTTP 403 for flag writes. For current
+deployments, serve only `{"defaultDemo":true}` in `console/demo-config.json`
+and revoke any token previously published with the console. Open `?demo=0`
+for an operator session over HTTPS, or use an SSH tunnel with local ports
+8000 and 8080 for the API and console. For a tunnel, allow the exact console
+origin (for example, `http://localhost:8080`) in `CORS_ALLOWED_ORIGINS`.
 
 ## ClickHouse experimentation
 

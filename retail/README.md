@@ -42,7 +42,7 @@ Use the final service hostnames assigned by Render. The Flagsmith image migrates
 
 ## Bootstrap the retail workspace
 
-Install the script's only third-party dependency with `python -m pip install requests`. Preview the plan offline:
+Install the pinned dependencies from [Shopfloor setup](../docs/SETUP.md). Preview the plan offline:
 
 ```sh
 python retail/bootstrap.py --dry-run
@@ -66,7 +66,7 @@ Open **Open demo** or add `?demo=1` to try it with bundled data. For a local dem
 python -m http.server 8080 --bind 127.0.0.1 --directory retail/console
 ```
 
-For a connected session, enter the Flagsmith URL and a dashboard user token from the `key` field of `POST /api/v1/auth/login/`. An organisation Admin API key can also be entered with the `Api-Key ` prefix if it has the required permissions. The console keeps credentials in the browser tab’s session storage and clears them on **Disconnect**.
+For a connected session, enter the Flagsmith URL and a dashboard user token from the `key` field of `POST /api/v1/auth/login/`. An organisation Admin API key can also be entered with the `Api-Key ` prefix if it has the required permissions. The console keeps credentials in the browser tab’s session storage and clears them on **Disconnect**. Serve both endpoints over HTTPS or use loopback for local access. Set `CORS_ALLOWED_ORIGINS` to the exact console origin, including its scheme and port. Keep administrator passwords and tokens out of shell history, deployment logs, and static console files. Load them from a private secret store or a mode-0600 file.
 
 - **Store map** shows Flagsmith's evaluated assignments for gold and non-loyalty probes in each region and format. Shoppers within a tile can receive different multivariate assignments.
 - **Promo calendar** shows what is scheduled in the selected environment. A schedule is informational. It does not apply flag changes automatically.
