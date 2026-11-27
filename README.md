@@ -81,3 +81,20 @@ means and lifts, gives a Welch p-value and bootstrap interval for revenue,
 and evaluates the margin guardrail. It compares the observed directions
 with the configured expectations. Compare Flagsmith against the same
 experiment cohort and event window.
+
+## Visual replay
+
+Run `scripts/serve_ui.sh` and open <http://127.0.0.1:8000>. The script
+regenerates `web/replay.json` with seed 7 and serves the static UI. Set
+`PORT` to use another port. To regenerate without starting the server, run
+`.venv/bin/python -m shopfloor.export_replay --out web/replay.json --sample 240 --seed 7`.
+
+The town animates up to 240 sampled shoppers per arm. The dashboard uses
+the full exposed cohort, including people who never visit. At 1× the
+14-day replay takes 70 seconds. Use 4× or 16× to skim, Pause to hold a
+frame, Restart to start over, and H to open the experiment walkthrough.
+
+The bundled replay uses the deterministic local split and runs offline.
+To use live Flagsmith assignments and send experiment events, configure
+the environment as described above and run
+`scripts/serve_ui.sh --backend flagsmith`.

@@ -30,7 +30,12 @@ def bootstrap_difference(control: np.ndarray, variant: np.ndarray,
 
 def readout(path: Path) -> str:
     metadata = json.loads((path / "summary.json").read_text())
-    frame = pd.read_csv(path / "shoppers.csv")
+    return analyze(pd.read_csv(path / "shoppers.csv"), metadata)["text"]
+
+
+def analyze(frame: pd.DataFrame, metadata: dict) -> dict:
+    """Return the shared experiment readout as structured metrics and CLI text."""
+    frame = frame.copy()
     frame["visit_occurrence"] = frame["visits"] > 0
     frame["visit_rate"] = frame["visits"] / metadata["days"]
     groups = [frame[frame["variant"] == arm] for arm in (c.CONTROL, c.VARIANT)]
@@ -81,8 +86,23 @@ def readout(path: Path) -> str:
     lines.append(f"Margin guardrail ({c.MARGIN_TOLERANCE:.0%} tolerance) "
                  f"{'pass' if margin_pass else 'fail'} | one-sided 95% lower bound "
                  f"vs. tolerance ${lower:.2f} per exposed shopper")
+    success = None
     if metadata["mode"] == "ab":
         success = (srm >= c.ALPHA and relative["revenue"] >= c.REVENUE_MDE
                    and pvalue < c.ALPHA and margin_pass)
         lines.append(f"Decision {'meets preregistered thresholds' if success else 'does not meet preregistered thresholds'}")
-    return "\n".join(lines)
+    return {
+        "lifts": {metric: float(lift) if np.isfinite(lift) else None
+                  for metric, lift in relative.items()},
+        "revenue_ci": [float(low), float(high)],
+        "revenue_p": float(pvalue),
+        "srm_p": srm,
+        "srm_pass": srm >= c.ALPHA,
+        "margin_guardrail": {
+            "passed": bool(margin_pass),
+            "tolerance": c.MARGIN_TOLERANCE,
+            "lower_bound": float(lower),
+        },
+        "decision": None if success is None else ("Ship" if success else "Don't ship"),
+        "text": "\n".join(lines),
+    }
