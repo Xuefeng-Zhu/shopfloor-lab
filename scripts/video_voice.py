@@ -1,6 +1,7 @@
 """Synthesize narration sentences with Vertex and assemble timed chapter WAVs."""
 import argparse
 import io
+import os
 import time
 import json
 import re
@@ -15,7 +16,7 @@ from google.genai import types
 VIDEO = Path(__file__).resolve().parents[1] / "video"
 
 
-REPORT = Path("/workspace/work/shopfloor-video/narration-check.md")
+REPORT = VIDEO / "out/narration-check.md"
 VOICE = "Charon"
 TTS_MODEL = "gemini-3.8-flash-tts"
 TRANSCRIPTION_MODEL = "gemini-3.5-flash"
@@ -71,7 +72,7 @@ def similarity(expected, actual):
 
 
 def vertex():
-    return genai.Client(vertexai=True, project="fb-ailogic26vrt-3334", location="global",
+    return genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global",
                         http_options=types.HttpOptions(timeout=120_000))
 
 
@@ -119,6 +120,7 @@ def verify_movie(path):
               f"Key terms {'match' if terms_match else 'differ'}. "
               f"Forbidden words {'found' if FORBIDDEN.search(transcript) else 'absent'}.\n\n"
               f"**Transcript**\n\n{transcript}\n")
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     with REPORT.open("a") as report:
         report.write("\n" + result)
     print(result.split("\n\n")[1], flush=True)

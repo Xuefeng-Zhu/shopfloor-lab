@@ -4,9 +4,12 @@ description: Draft and run a Flagsmith A/B experiment, optionally rehearse it in
 ---
 
 Use Flagsmith CLI v2, Python 3, management credentials, and a connected warehouse.
+Run helper paths from this skill directory. Run the optional rehearsal from
+the Shopfloor Lab checkout with its Python environment active.
 Use `--no-input --json --jq FILTER` for direct CLI calls. Follow pagination and
 keep credentials and full responses out of the conversation. See the
 [API reference](references/REFERENCE.md) for payloads, filters, and thresholds.
+The [Smoke #1500 transcript](demo/transcript-v2.md) records the workflow and SDK checks.
 
 1. **Preflight.** Set `FLAGSMITH_API_URL`, `FLAGSMITH_PROJECT` (numeric project ID),
    and `FLAGSMITH_ENVIRONMENT` (client key). Run `scripts/fs_preflight.sh WAREHOUSE_ID`.

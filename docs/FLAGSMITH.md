@@ -1,12 +1,9 @@
 # Flagsmith in Shopfloor Lab
 
-Shopfloor Lab uses the Development environment (ID 121265) in “My first
-project” (ID 56693). Set `FLAGSMITH_ENVIRONMENT_KEY` to the server-side SDK
-key from `.env` for simulation. For the scripts below, set
-`FLAGSMITH_ENVIRONMENT_ID` to the Development environment API identifier
-used in Admin API URLs, or pass it with `--env`. Set `FLAGSMITH_PROJECT_ID`
-for the flag and segment scripts, or pass it with `--project`. The scripts accept
-`FLAGSMITH_API_TOKEN` for environments without sandbox-injected auth.
+Use a dedicated test environment for synthetic traffic. The recorded Cloud
+weekly promo ran in Development. Populate [the environment template](../.env.example)
+with values for your own target. The project ID is also required for setup
+scripts and agent writes.
 
 ## Rehearsal backend
 
@@ -17,14 +14,20 @@ and a running 50/50 experiment. Set `FLAGSMITH_ENVIRONMENT_KEY` for SDK
 local evaluation, and set `FLAGSMITH_ENVIRONMENT_ID` and
 `FLAGSMITH_API_TOKEN` for read-only Admin API access to the same environment.
 `FLAGSMITH_API_URL` and `FLAGSMITH_ADMIN_API_URL` override the respective
-API base URLs.
+API base URLs. Set `FLAGSMITH_EVENTS_API_URL` when ingestion is served
+separately, as in the [GCP deployment](../retail/DEPLOY_GCP.md#clickhouse-experimentation).
 
-Use the Flagsmith flag name and SDK variant keys in YAML. The weekly
-promo's control variant key is `control` and its served value is
-`spend50_save10`. Configure the eligible synthetic traits and rollout so
-all shoppers in scope can enroll. The rehearsal applies its YAML offers
-to those assignments. The `promo_config` and `promo_kill_switch` flags
-described below apply to the legacy weekly-promo simulation commands.
+For [the weekly promo example](../examples/weekly_promo.yaml), use an enabled
+multivariate flag named `weekly_promo` with experiment arm keys `control` and
+`bogo_half`. The recorded Cloud control served `spend50_save10`. Connect
+the warehouse and attach metrics for `purchase` (sum), `gross_margin` (sum),
+and `store_visit` (occurrence). Start the experiment at a 50/50 arm split
+and make the intended synthetic cohort eligible for rollout.
+
+The rehearsal uses YAML offer values. The legacy simulator can read
+`promo_config`. Both paths check `promo_kill_switch`. If the switch is
+already on, the YAML backend stops before enrollment. The legacy simulator
+can run a no-promotion baseline.
 
 The Flagsmith rehearsal emits synthetic exposures and `purchase`,
 `gross_margin`, and `store_visit` events in wall-clock time, using
@@ -42,7 +45,7 @@ asynchronous. [Flagsmith experiment setup](https://docs.flagsmith.com/experiment
 | --- | --- |
 | Multivariate flag `weekly_promo` (306454) | Assigns each enrolled identity to the spend-threshold control or `bogo_half` (option 37660). Its baseline serves control at 0% alternative allocation. |
 | Standard flag `promo_config` (306500) | Stores JSON for offer labels, threshold, fixed discount, multibuy discount and eligible categories. The simulator reads the enabled flag at run start. Local runs and missing or disabled config use the defaults in `shopfloor/config.py`. Invalid enabled JSON stops a promotional run. `summary.json` saves the effective config and its SHA-256 hash over sorted, compact JSON. |
-| Standard boolean flag `promo_kill_switch` (306501) | The enabled state is the switch. It defaults to off. A run beginning with the switch on uses the no-promotion visit and basket mechanics and sends no exposure or outcome events. When the SDK's refreshed document first shows activation at an enrollment or simulated-day check, an active promotional run ends early without a readout. |
+| Standard boolean flag `promo_kill_switch` (306501) | The enabled state is the switch. It defaults to off. A legacy run beginning with the switch on uses the no-promotion visit and basket mechanics and sends no exposure or outcome events. The YAML rehearsal stops before enrollment. When the SDK's refreshed document first shows activation at an enrollment or simulated-day check, an active promotional run ends early without a readout. |
 | Identities and traits | The SDK evaluates stable synthetic shopper IDs with `household_size`, `deal_type`, `price_band` (below or at/above the modeled median sensitivity), and `distance_band` (near under 2 km, mid under 5 km, far from 5 km). Local evaluation uses traits in memory and includes them in the exposure event. It avoids a per-shopper SDK API call or trait upsert within the 50,000 calls/month budget. |
 | Segments | `multibuy_lovers` (1206430) matches `deal_type = multibuy`. `large_households` (1206431) matches `household_size >= 4`. The simulator saves the traits, so local analysis can report shopper-level lifts and 95% bootstrap intervals for both segments. Shoppers can belong to both groups. These comparisons are exploratory. |
 
@@ -54,7 +57,7 @@ asynchronous. [Flagsmith experiment setup](https://docs.flagsmith.com/experiment
 ```
 
 Setup reuses existing names and preserves operator edits on rerun. Switch
-changes use the Development environment's flag state. SDK polling determines
+changes apply to the configured environment. SDK polling determines
 when a running process sees an updated switch.
 
 ## Experimentation, metrics and warehouse events
@@ -62,11 +65,12 @@ when a running process sees an updated switch.
 At 100% rollout the experiment enrolls the eligible simulation cohort
 within 8 km. It splits traffic 50/50 between control and `bogo_half`.
 `get_experiment_flag` records one exposure per assigned shopper. The
-simulator batches warehouse events and flushes them at close. The warehouse
-computes shopper-level revenue (954, sum of `purchase`), gross margin
+simulator batches warehouse events and flushes them at close. The recorded Cloud warehouse
+computed shopper-level revenue (954, sum of `purchase`), gross margin
 (955, sum of `gross_margin`) and store visits (956, occurrence of
-`store_visit`). Event timestamps use wall-clock time. Use one measured run
-per experiment since synthetic IDs repeat across runs.
+`store_visit`). Event timestamps use wall-clock time. Use a dedicated experiment for
+each measured cohort. The YAML backend generates a fresh identity namespace, while legacy simulation identities
+can repeat across runs.
 
 The published Admin API schema exposes an experiment rollout `audience`
 with `match` and up to one `segment_ids` entry. It controls enrollment
@@ -77,6 +81,10 @@ segment breakdown parameter. The CLI and replay compute the segment
 breakdowns from the saved shopper traits. [Admin API schema](https://api.flagsmith.com/api/v1/swagger.json)
 
 ## Setup and rollout
+
+For new experiments, follow the setup walkthrough above. The supersede
+commands below document how the original Cloud experiment was replaced.
+Run an apply command only against the environment that owns the experiment.
 
 ```sh
 .venv/bin/python scripts/setup_experiment.py --supersede 909

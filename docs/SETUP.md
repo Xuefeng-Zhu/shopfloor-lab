@@ -1,6 +1,6 @@
 # Shopfloor Lab setup
 
-From the repository root, create and activate a Python virtual environment.
+From the repository root, use Bash and Python 3.12 to create a virtual environment.
 
 ```sh
 python3.12 -m venv .venv
@@ -11,7 +11,7 @@ python -m pip install -r requirements-dev.txt
 **Rehearse offline.** The checked-in calibration aggregates and choice tables are sufficient. Copy an example YAML to try different offers, metrics, or thresholds.
 
 ```sh
-python -m shopfloor rehearse --config examples/weekly_promo.yaml
+python -m shopfloor rehearse --backend offline --config examples/weekly_promo.yaml
 ```
 
 The command prints a verdict and writes Markdown and JSON reports under `runs/`. The defaults are 30,000 generated shoppers, 14 days, and seed 7.
@@ -25,7 +25,7 @@ set +a
 python -m shopfloor rehearse --backend flagsmith --config examples/weekly_promo.yaml
 ```
 
-**Check the clone and export an offline replay.**
+**Validate the clone and export an offline replay.**
 
 ```sh
 python -m pytest -q --disable-socket --allow-unix-socket
@@ -57,9 +57,7 @@ mkdir -p .claude/skills
 cp -R skills/flagsmith-prove-it-works .claude/skills/
 ```
 
-Set the Flagsmith CLI project, environment, and management credentials. Give
-the agent the flag, warehouse, intended audience, and decision thresholds.
-[Skill instructions](../skills/flagsmith-prove-it-works/SKILL.md)
+Use the [Flagsmith CLI preflight and approval workflow](../skills/flagsmith-prove-it-works/SKILL.md) with a connected warehouse. Give the agent the flag, intended audience, and decision thresholds.
 
 ### Connect the Shopfloor MCP server
 
@@ -73,21 +71,8 @@ requires client form elicitation. The CLI has its own operator prompt. Generate 
 a target for approval.
 [Agent providers and approval](AGENT.md)
 
-### Optional video tooling
+### Demo video
 
-Install the Python video dependencies and Chromium when recording the replay. The
-video tool also needs FFmpeg and FFprobe on PATH. Review [the shot list](VIDEO_SCRIPT.md)
-for the manual recording workflow.
-
-```sh
-python -m pip install -r requirements-video.txt
-python -m playwright install chromium
-python tools/make_video.py
-```
-
-The generator writes `runs/video/shopfloor-demo.mp4` using the stored Flagsmith
-readout and a new offline rehearsal. It uses `espeak-ng` for narration when
-available and otherwise creates a silent cut with subtitles. On Linux, install
-Chromium system libraries with `python -m playwright install-deps chromium` if
-needed. `--vertex-tts` opts into Vertex narration with Application Default
-Credentials and `GOOGLE_CLOUD_PROJECT`.
+[Watch the demo on YouTube](https://youtu.be/HmjLU9zRpmc) or open the
+[chapter index](demo/chapters.txt). To regenerate the demo and its narration
+from source, follow the [Remotion instructions](../video/README.md).

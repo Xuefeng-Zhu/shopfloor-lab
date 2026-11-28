@@ -1,36 +1,35 @@
-# Shopfloor Lab demo
+# Shopfloor Lab demo source
 
-Run these from `video/` to install the pinned Remotion dependencies, open Studio or render the demo.
+[Watch the published demo on YouTube](https://youtu.be/HmjLU9zRpmc) · [YouTube chapter links](../docs/demo/chapters.txt)
 
-```sh
-npm ci --cache /workspace/tools/npm-cache
-npm run studio
-npm run render
+## Regenerate the demo
+
+Install Node.js, npm, FFmpeg and FFprobe. Set up the [Shopfloor Python
+environment](../docs/SETUP.md). Narration generation uses Vertex AI
+Application Default Credentials and `GOOGLE_CLOUD_PROJECT` for a project
+with access to the TTS and transcription models in [the voice script](../scripts/video_voice.py).
+
+From the repository root, with the Python environment active:
+
+```bash
+python scripts/video_data.py
+python scripts/video_voice.py
+npm --prefix video ci
+npm --prefix video run render
 ```
 
-Both Studio and render rebuild `src/data.json` from the checked-in experiment records and stage the replay town and live retail console screenshots. The composition uses bundled chapter WAVs and a system monospace font. It reads the WAV durations for chapter boundaries and uses sentence sample offsets for captions.
+The voice script verifies sentence clips, writes chapter WAVs to
+`video/public/audio/`, and updates the caption timings in
+`video/src/narration.json`. Remotion stages the screenshots and reads the
+chapter lengths from the WAVs. The render lands at
+`video/out/shopfloor-demo.mp4`. New narration can change chapter timings.
+Use `npm --prefix video run studio` to preview the composition after
+generating narration.
 
-If the Remotion browser download fails on Linux ARM64, supply the installed headless shell.
+With ImageMagick installed, run the following from the repo root to verify
+the local render and produce review stills and its local chapter index:
 
-```sh
-LD_LIBRARY_PATH=/workspace/tools/chromelibs/usr/lib/aarch64-linux-gnu \
-  npm run render -- --browser-executable "$(find /workspace/tools/ms-playwright/chromium_headless_shell-* -path '*/chrome-headless-shell-linux-arm64/chrome-headless-shell' -print -quit)"
-```
-
-To regenerate the sentence clips, concatenate the chapter WAVs, and record caption timings, run these commands from the repository root with Vertex access. The script requires FFmpeg and `google-genai` in `.venv`. It verifies each sentence clip with Gemini before assembling the chapter WAVs and writes the results to `/workspace/work/shopfloor-video/narration-check.md`.
-
-```sh
-python3 scripts/video_data.py
-CLOUDSDK_CONFIG=/workspace/tools/gcloud-config-3334 \
-GOOGLE_APPLICATION_CREDENTIALS=/workspace/tools/gcloud-config-3334/application_default_credentials.json \
-  .venv/bin/python scripts/video_voice.py
-```
-
-After rendering, verify the narration and audio/video duration, then regenerate the chapter index and review stills with FFmpeg and ImageMagick.
-
-```sh
-CLOUDSDK_CONFIG=/workspace/tools/gcloud-config-3334 \
-GOOGLE_APPLICATION_CREDENTIALS=/workspace/tools/gcloud-config-3334/application_default_credentials.json \
-  .venv/bin/python scripts/video_voice.py --verify-mp4 docs/demo/shopfloor-demo.mp4
-python3 scripts/video_review.py /workspace/work/shopfloor-video/remotion-review/
+```bash
+python scripts/video_voice.py --verify-mp4 video/out/shopfloor-demo.mp4
+python scripts/video_review.py video/out/review
 ```

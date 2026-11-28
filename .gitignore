@@ -22,3 +22,8 @@ __pycache__/
 !/runs/agent/demo-run.txt
 !/runs/agent/smoke-apply.md
 /plans/
+
+# Generated demo media
+/docs/demo/*.mp4
+/video/out/
+/video/public/audio/

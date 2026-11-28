@@ -5,8 +5,7 @@ offer offline with 15,000 synthetic shoppers over 14 days. It keeps the existing
 spend-$50/save-$10 control, a revenue primary, and a 1% relative gross-margin
 guardrail fixed across candidates. The goal guides challenger generation. The
 CLI checks the schema and the common preregistration, then ranks by verdict,
-guardrail clearance and expected directional primary lift. It saves one plan
-when the leading candidate earns **Run it live** or **Run it live (sized)**.
+guardrail clearance and expected directional primary lift. It saves one plan when the leading candidate earns **Run it live** or **Run it live (sized)**.
 
 The default minimum detectable effect is 3%. When the lift reaches the MDE,
 the margin interval clears tolerance, and only enrollment falls short,
@@ -17,8 +16,7 @@ approval plan. Use `--mde 0.05` if a 5% effect is the experiment's target.
 
 Run from the repository root. Export the Flagsmith environment, project and
 Admin API token before creating a plan so the approval is bound to the
-intended destination. The existing local `.env` can be loaded in Bash with
-`set -a; source .env; set +a`.
+intended destination. Load a configured local `.env` using the [setup instructions](SETUP.md).
 
 ```sh
 .venv/bin/python -m shopfloor agent \
@@ -108,6 +106,12 @@ and stopped at the approval gate. The selected offer, Spend $75, save $12,
 returned **Run it live (sized)** with +6.40% revenue lift and a +6.23% margin
 CI lower bound. The plan calls for 114,304 exposed shoppers and 126 days at
 the rehearsal's enrollment pace.
+
+## Recorded Smoke #1508
+
+The warehouse readout cleared the margin guardrail and left the revenue
+effect inconclusive. The owner completed Smoke #1508 with control at
+**1:37 PM PST on 2026-11-27**. [Recorded Flagsmith results and approval timeline](evidence/t2-live-1508.md)
 
 ## Track 2 Smoke runner
 

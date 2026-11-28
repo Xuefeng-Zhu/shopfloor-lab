@@ -7,7 +7,7 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEMO = ROOT / "docs/demo"
+VIDEO = ROOT / "video"
 TITLES = [
     "The weekly promo",
     "Rehearse the offer",
@@ -34,7 +34,7 @@ def stamp(seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("review_dir", type=Path)
-    parser.add_argument("--video", type=Path, default=DEMO / "shopfloor-demo.mp4")
+    parser.add_argument("--video", type=Path, default=VIDEO / "out/shopfloor-demo.mp4")
     args = parser.parse_args()
     metadata = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(args.video),
@@ -71,7 +71,7 @@ def main():
     chapters = [f"{time}  {title}" for time, title in zip(timestamps, TITLES)]
     tracks = [f"{timestamps[index]}  {title}" for index, title in TRACKS]
     text = "\n".join(["Story chapters", "", *chapters, "", "Jump to track", "", *tracks])
-    (DEMO / "chapters.txt").write_text(text + "\n")
+    (args.review_dir / "chapters.txt").write_text(text + "\n")
     print(f"Duration {stamp(duration)} ({duration:.3f}s)\nSize {size / 1_000_000:.2f} MB ({size} bytes)")
     print(text)
     print(f"Contact sheet {sheet.resolve()}")

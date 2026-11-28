@@ -1,15 +1,17 @@
+Shopfloor Lab demo  https://youtu.be/HmjLU9zRpmc
+
 Story chapters
 
-00:00.000  The weekly promo
-00:16.422  Rehearse the offer
-00:50.622  Find the next offer
-01:38.333  Hand off the workflow
-02:06.600  Run it in your own stores
-02:28.200  The next idea
+00:00  The weekly promo              https://youtu.be/HmjLU9zRpmc?t=0
+00:16  Rehearse the offer            https://youtu.be/HmjLU9zRpmc?t=16
+00:50  Find the next offer           https://youtu.be/HmjLU9zRpmc?t=50
+01:38  Hand off the workflow         https://youtu.be/HmjLU9zRpmc?t=98
+02:06  Run it in your own stores     https://youtu.be/HmjLU9zRpmc?t=126
+02:28  The next idea                 https://youtu.be/HmjLU9zRpmc?t=148
 
 Jump to track
 
-00:16.422  T1 · Experiment rehearsal
-00:50.622  T2 · Shopfloor Agent
-02:06.600  T3 · Flagsmith Retail Edition
-01:38.333  T4 · Agent Skill
+00:16  T1 · Test Something Real      https://youtu.be/HmjLU9zRpmc?t=16
+00:50  T2 · AI Agents                https://youtu.be/HmjLU9zRpmc?t=50
+02:06  T3 · Open Source self-hosted   https://youtu.be/HmjLU9zRpmc?t=126
+01:38  T4 · Agent Skills             https://youtu.be/HmjLU9zRpmc?t=98

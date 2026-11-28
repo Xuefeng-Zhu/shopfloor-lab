@@ -4,7 +4,7 @@
   "scripts": {
     "prepare:demo": "python3 ../scripts/video_data.py",
     "studio": "npm run prepare:demo && remotion studio src/index.tsx",
-    "render": "npm run prepare:demo && remotion render src/index.tsx Shopfloor ../docs/demo/shopfloor-demo.mp4 --codec=h264 --concurrency=2 --video-bitrate=1450k --audio-bitrate=96k",
+    "render": "npm run prepare:demo && remotion render src/index.tsx Shopfloor out/shopfloor-demo.mp4 --codec=h264 --concurrency=2 --video-bitrate=1450k --audio-bitrate=96k",
     "check": "tsc --noEmit"
   },
   "dependencies": {
