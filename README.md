@@ -2,7 +2,7 @@
 
 Retail teams need to know whether a promotion could erode gross margin before they put it in front of customers. Shopfloor Lab rehearses competing offers on synthetic shoppers calibrated to dunnhumby shopping data, checks revenue and margin against decision thresholds, and reports whether to keep control or size a customer test. Flagsmith assigns offers, records exposures and outcomes, and controls rollout and the emergency pause. A retail or growth team can use the same workflow to review a promotion before allocating customer traffic.
 
-**Hypothesis (#956).** Showing `bogo_half` instead of `spend50_save10` raises net revenue per exposed shopper by at least 3% while gross margin per exposed shopper falls by at most 1%. Metrics come from purchase, margin, and visit events sent to Flagsmith for each exposed shopper. [Preregistration](docs/PREREGISTRATION.md)
+**Hypothesis (#956).** Showing `bogo_half` instead of `spend50_save10` raises net revenue per exposed shopper by at least 3% while gross margin per exposed shopper falls by at most 1%. Metrics come from synthetic purchase, margin, and visit events sent to Flagsmith for each exposed shopper. [Preregistration](docs/PREREGISTRATION.md)
 
 ## Demo
 [Open the hosted demo](https://shopfloor-lab.vercel.app) · landing page, store replay, and Retail Console.
