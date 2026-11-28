@@ -2,10 +2,10 @@
 
 This revision was written after experiment 956. Its numeric thresholds and
 14-day horizon are unchanged from the first simulator commit,
-`82fffc4a57f7f3b48f458c2e9531d468cd87a2c6`, as verified across the history
+`0c13e70cbcc674c7603a82662a7a451707d9a947`, as verified across the history
 of `shopfloor/config.py`. Experiment 956 used the configurable rehearsal
 rule set and weekly promo YAML committed in
-`1a0113e01419f65e3e27a0800cb362979d04a51b` before the experiment started.
+`29fe4ece21257100156c223dd4bb6035496e581c` before the experiment started.
 The stored report records the same thresholds. The SHA-256 printed by
 `python scripts/prereg_hash.py` fingerprints this retrospective document.
 
@@ -60,7 +60,7 @@ That live ship criterion and the configurable rehearsal verdict answer
 different questions.
 
 **Simulator version for 956.** The Git commit for `data/calibration.json`
-was `c0e140b7551a4425b740bbcd54811165011b644c`. Its Git blob at the
+was `0c3d78752fe2d7a9ee0f8f3f6d97e921739bf483`. Its Git blob at the
 rehearsal commit was `9cbf291ecb1ea90e1f294995141d859940c297ed`.
 The pinned behaviour table `data/behaviour/cloudflare__clef-flash.json`
 at that commit has SHA-256
