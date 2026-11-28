@@ -224,36 +224,61 @@ function updateHud(day, settled) {
   }
 }
 
-byId("rehearsal-file").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  const panel = byId("rehearsal-report");
-  const status = byId("rehearsal-status");
-  panel.hidden = true;
-  status.textContent = "";
+const reportInput = byId("rehearsal-file");
+const reportPanel = byId("rehearsal-report");
+const reportStatus = byId("rehearsal-status");
+let reportSelection = 0;
+
+function renderReport(report, title) {
+  const plan = report?.power_plan;
+  const passingVerdicts = ["Run it live", "Run it live (sized)"];
+  if (typeof report?.flag_key !== "string" || typeof report.reason !== "string" ||
+      ![...passingVerdicts, "Redesign", "Don't bother"].includes(report.verdict) ||
+      !plan || (plan.required_shoppers !== null &&
+        (!Number.isFinite(plan.required_shoppers) || !Number.isFinite(plan.required_days)))) {
+    throw new Error("Invalid report");
+  }
+
+  byId("rehearsal-title").textContent = title ?? `Rehearsal · ${report.flag_key}`;
+  byId("rehearsal-decision").textContent = report.verdict;
+  byId("rehearsal-decision").className = passingVerdicts.includes(report.verdict) ? "pass" : "fail";
+  byId("rehearsal-reason").textContent = report.reason;
+  byId("rehearsal-power").textContent = plan.required_shoppers === null
+    ? "Power plan unavailable"
+    : `Power plan · ${count.format(plan.required_shoppers)} exposed shoppers · ${count.format(plan.required_days)} days`;
+  reportPanel.hidden = false;
+}
+
+reportInput.addEventListener("change", async () => {
+  const selection = ++reportSelection;
+  const file = reportInput.files[0];
+  reportPanel.hidden = true;
+  reportStatus.textContent = "";
   if (!file) return;
   try {
     const report = JSON.parse(await file.text());
-    if (file !== event.target.files[0]) return;
-    const plan = report?.power_plan;
-    if (typeof report?.flag_key !== "string" || typeof report.reason !== "string" ||
-        !["Run it live", "Run it live (sized)", "Redesign", "Don't bother"].includes(report.verdict) ||
-        !plan || (plan.required_shoppers !== null &&
-          (!Number.isFinite(plan.required_shoppers) || !Number.isFinite(plan.required_days)))) {
-      throw new Error("Invalid report");
-    }
-    byId("rehearsal-title").textContent = `Rehearsal · ${report.flag_key}`;
-    byId("rehearsal-decision").textContent = report.verdict;
-    byId("rehearsal-decision").className = ["Run it live", "Run it live (sized)"].includes(report.verdict) ? "pass" : "fail";
-    byId("rehearsal-reason").textContent = report.reason;
-    byId("rehearsal-power").textContent = plan.required_shoppers === null
-      ? "Power plan unavailable"
-      : `Power plan · ${count.format(plan.required_shoppers)} exposed shoppers · ${count.format(plan.required_days)} days`;
-    panel.hidden = false;
-    status.textContent = `Loaded ${report.flag_key}. The rehearsal appears on the end card.`;
+    if (selection !== reportSelection) return;
+    renderReport(report);
+    reportStatus.textContent = `Loaded ${report.flag_key}. The rehearsal appears on the end card.`;
   } catch {
-    if (file === event.target.files[0]) status.textContent = "Choose a Shopfloor rehearsal report JSON file.";
+    if (selection === reportSelection) reportStatus.textContent = "Choose a Shopfloor rehearsal report JSON file.";
   }
 });
+
+async function loadDefaultReport() {
+  try {
+    const response = await fetch("report-956.json");
+    if (!response.ok) throw new Error(`Report request returned ${response.status}`);
+    const report = await response.json();
+    if (reportSelection) return;
+    renderReport(report, "Experiment #956 · saved rehearsal");
+    reportStatus.textContent = "Showing experiment #956 report on the end card. Playback uses a separate offline cohort.";
+  } catch {
+    if (!reportSelection) reportStatus.textContent = "The saved #956 report could not be loaded.";
+  }
+}
+
+loadDefaultReport();
 
 function showScore() {
   const result = replay.analysis;

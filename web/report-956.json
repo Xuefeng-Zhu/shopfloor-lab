@@ -1,0 +1,272 @@
+{
+  "flag_key": "weekly_promo",
+  "control_key": "control",
+  "variant_key": "bogo_half",
+  "offers": {
+    "control": {
+      "label": "Spend $50, save $10",
+      "threshold": 50,
+      "discount": 10
+    },
+    "bogo_half": {
+      "label": "2nd item half price",
+      "multibuy_discount": 0.5,
+      "eligible": [
+        "dairy",
+        "bakery",
+        "snacks",
+        "beverages",
+        "frozen"
+      ]
+    }
+  },
+  "backend": "flagsmith",
+  "shoppers": 30000,
+  "days": 14,
+  "seed": 7,
+  "behaviour_model": "cloudflare:clef-flash",
+  "instrumentation": {
+    "status": "failed",
+    "flag_resolved": true,
+    "both_arms_served": true,
+    "unresolved": {},
+    "experiment_id": 956,
+    "events_sent": {
+      "$flag_exposure": 26865,
+      "purchase": 37907,
+      "gross_margin": 37907,
+      "store_visit": 37907
+    },
+    "events_queued": {
+      "$flag_exposure": 26865,
+      "purchase": 37907,
+      "gross_margin": 37907,
+      "store_visit": 37907
+    },
+    "metrics_match": {},
+    "metrics_error": "Set FLAGSMITH_ENVIRONMENT_ID and FLAGSMITH_API_TOKEN to check experiment metrics."
+  },
+  "srm": {
+    "counts": {
+      "control": 13440,
+      "bogo_half": 13425
+    },
+    "p": 0.9270824583112799,
+    "passed": true
+  },
+  "power_plan": {
+    "mde": 0.03,
+    "alpha": 0.05,
+    "power": 0.8,
+    "followup_days": 14,
+    "enrolled_per_wave": 26865,
+    "required_per_arm": 54471,
+    "required_shoppers": 108942,
+    "required_days": 70,
+    "powered": false
+  },
+  "primary": {
+    "event": "purchase",
+    "aggregation": "sum",
+    "direction": "increase",
+    "tolerance": 0.0,
+    "estimate": {
+      "control_mean": 41.12777008928571,
+      "variant_mean": 38.39003277467411,
+      "difference": -2.7377373146116,
+      "difference_ci": [
+        -4.47598027830477,
+        -0.99949435091843
+      ],
+      "lift": -0.06656663633034687,
+      "ci": [
+        -0.10883109559763898,
+        -0.02430217706305479
+      ]
+    }
+  },
+  "guardrails": [
+    {
+      "event": "gross_margin",
+      "aggregation": "sum",
+      "direction": "increase",
+      "tolerance": 0.01,
+      "estimate": {
+        "control_mean": 12.048661458333335,
+        "variant_mean": 8.614537802607076,
+        "difference": -3.4341236557262587,
+        "difference_ci": [
+          -3.8849753002712313,
+          -2.983272011181286
+        ],
+        "lift": -0.2850211758046436,
+        "ci": [
+          -0.3224404066548179,
+          -0.2476019449544693
+        ]
+      }
+    }
+  ],
+  "secondary": [
+    {
+      "event": "store_visit",
+      "aggregation": "occurrence",
+      "direction": "increase",
+      "tolerance": 0.0,
+      "estimate": {
+        "control_mean": 0.614360119047619,
+        "variant_mean": 0.6227188081936685,
+        "difference": 0.008358689146049536,
+        "difference_ci": [
+          -0.003258803233661534,
+          0.019976181525760604
+        ],
+        "lift": 0.013605520421812496,
+        "ci": [
+          -0.005304386031295994,
+          0.03251542687492098
+        ]
+      }
+    }
+  ],
+  "segments": {
+    "multibuy_lovers": {
+      "counts": {
+        "control": 7125,
+        "bogo_half": 7246
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 40.996836491228066,
+            "variant_mean": 38.79194038089981,
+            "difference": -2.2048961103282565,
+            "difference_ci": [
+              -4.606268172938173,
+              0.19647595228166015
+            ],
+            "lift": -0.05378210367036563,
+            "ci": [
+              -0.11235667351854718,
+              0.004792466177815924
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 12.09893052631579,
+            "variant_mean": 8.67411951421474,
+            "difference": -3.424811012101051,
+            "difference_ci": [
+              -4.051291770752062,
+              -2.7983302534500396
+            ],
+            "lift": -0.28306725165930263,
+            "ci": [
+              -0.33484709759596487,
+              -0.23128740572264042
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6110877192982456,
+            "variant_mean": 0.6251725089704665,
+            "difference": 0.014084789672220932,
+            "difference_ci": [
+              -0.0018036678396436932,
+              0.029973247184085557
+            ],
+            "lift": 0.023048719893103847,
+            "ci": [
+              -0.0029515694436061815,
+              0.049049009229813874
+            ]
+          }
+        }
+      ]
+    },
+    "large_households": {
+      "counts": {
+        "control": 2053,
+        "bogo_half": 1920
+      },
+      "effects": [
+        {
+          "event": "purchase",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 51.52657574281539,
+            "variant_mean": 47.873343750000004,
+            "difference": -3.6532319928153854,
+            "difference_ci": [
+              -9.179326049330982,
+              1.872862063700211
+            ],
+            "lift": -0.07089995677278776,
+            "ci": [
+              -0.17814741067110212,
+              0.036347497125526596
+            ]
+          }
+        },
+        {
+          "event": "gross_margin",
+          "aggregation": "sum",
+          "direction": "increase",
+          "tolerance": 0.01,
+          "estimate": {
+            "control_mean": 14.917428153921088,
+            "variant_mean": 10.492661458333332,
+            "difference": -4.424766695587756,
+            "difference_ci": [
+              -5.874340669756313,
+              -2.9751927214191998
+            ],
+            "lift": -0.2966172620328454,
+            "ci": [
+              -0.3937904449174254,
+              -0.19944407914826537
+            ]
+          }
+        },
+        {
+          "event": "store_visit",
+          "aggregation": "occurrence",
+          "direction": "increase",
+          "tolerance": 0.0,
+          "estimate": {
+            "control_mean": 0.6030199707744763,
+            "variant_mean": 0.6317708333333333,
+            "difference": 0.02875086255885695,
+            "difference_ci": [
+              -0.0014881308901984296,
+              0.05898985600791233
+            ],
+            "lift": 0.047678126682821745,
+            "ci": [
+              -0.002467797025506766,
+              0.09782405039115026
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "verdict": "Redesign",
+  "reason": "Flagsmith instrumentation checks failed."
+}

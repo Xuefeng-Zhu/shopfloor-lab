@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rehearse retail promotions on calibrated synthetic shoppers with Flagsmith before committing customer traffic.">
+  <title>Shopfloor Lab — Rehearse your next retail promotion</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="shell mast">
+    <a class="brand" href="./"><span aria-hidden="true"></span> Shopfloor Lab</a>
+    <nav aria-label="On this page">
+      <a href="#experiment">Experiment</a>
+      <a href="#tracks">Tracks</a>
+      <a href="#demo">Video</a>
+    </nav>
+    <span class="event">Toggle Wars / Flagsmith</span>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <h1 id="headline">This week’s promo might be <em>losing you money.</em></h1>
+        <p>Rehearse Flagsmith promotions on calibrated synthetic shoppers before committing customer traffic.</p>
+        <div class="actions">
+          <a class="button primary" href="https://youtu.be/HmjLU9zRpmc">Watch demo <span aria-hidden="true">↗</span></a>
+          <a class="button" href="/replay/">Play the store replay <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <figure class="preview">
+        <div class="preview-head"><code>weekly_promo</code><span>Store replay</span></div>
+        <a href="/replay/" class="town" aria-label="Play the offline store replay">
+          <img src="/replay/shots/mid.png" width="1280" height="800" alt="Pixel-art shoppers visiting two stores, one for each promotional offer">
+        </a>
+        <figcaption>Offline replay · separate synthetic cohort</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="experiment" aria-labelledby="experiment-heading">
+      <div class="section-heading">
+        <div><p class="kicker">Flagsmith Cloud / Experiment #956</p><h2 id="experiment-heading">The half-price offer cut margin.</h2></div>
+        <p>Synthetic shoppers calibrated to dunnhumby’s Complete Journey. Flagsmith assigned the offers and reported each metric per exposed shopper.</p>
+      </div>
+      <div class="arms">
+        <div class="arm control"><p class="kicker">Control</p><h3>Spend $50, save $10</h3><p><strong>13,440</strong> exposures</p></div>
+        <div class="arm challenger"><p class="kicker">Challenger</p><h3>Second item half price</h3><p><strong>13,425</strong> exposures</p></div>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Challenger lift</th><th scope="col">95% CI</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Revenue</th><td class="negative">−6.66%</td><td>[−10.73%, −2.58%]</td></tr>
+          <tr><th scope="row">Gross margin</th><td class="negative">−28.50%</td><td>[−31.55%, −25.45%]</td></tr>
+          <tr><th scope="row">Store visits</th><td>+1.36%</td><td>[−0.54%, +3.26%]</td></tr>
+        </tbody>
+      </table>
+      <div class="verdict"><strong>Don’t ship.</strong><span>Experiment completed with control.</span></div>
+      <div class="links">
+        <span><a href="https://app.flagsmith.com/project/56693/environment/dMvyz3aH5Q5hnwV5sbtN7x/experiments/956">Open in Flagsmith ↗</a> <small>(requires project access)</small></span>
+        <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/runs/rehearsal-live-956/flagsmith.json">Saved Results API response ↗</a>
+        <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/RECONCILIATION.md#experiment-956">Reconciliation ↗</a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="workflow-heading">
+      <div class="section-heading">
+        <h2 id="workflow-heading">How it works</h2>
+        <p>Retail and growth teams can screen offers for margin risk and size a customer test before allocating traffic.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Rehearse</h3>
+          <p>Define the offers and guardrails in YAML. Simulate baskets, visits, and offer uptake.</p>
+          <pre><code>python -m shopfloor rehearse \
+  --config examples/weekly_promo.yaml</code></pre>
+        </li>
+        <li>
+          <h3>Run on Flagsmith</h3>
+          <p>Attach the multivariate flag and metrics to a Flagsmith experiment. The SDK assigns shoppers and the Results API returns warehouse outcomes.</p>
+          <pre><code>flag_key: weekly_promo
+primary:
+  event: purchase
+guardrails:
+  - event: gross_margin
+secondary:
+  - event: store_visit</code></pre>
+        </li>
+        <li>
+          <h3>Ship or kill</h3>
+          <p>Review the guardrails before approving a rollout. Operators can also approve a pause with <code>promo_kill_switch</code>.</p>
+          <pre><code>python scripts/ship_winner.py \
+  --experiment 956 \
+  --run runs/rehearsal-live-956</code></pre>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" id="tracks" aria-labelledby="tracks-heading">
+      <h2 id="tracks-heading">Four tracks, four proofs</h2>
+      <div class="tracks">
+        <article>
+          <p class="kicker">T1 / Test Something Real</p>
+          <h3>Keep the better grocery offer</h3>
+          <p>Experiment #956 kept control. A/A #1026 served the same offer to both arms, and the final intervals all spanned zero.</p>
+          <div class="links">
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/demo/experiment-956-results.png">#956 results card ↗</a>
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/RECONCILIATION.md#experiment-1026">A/A #1026 reconciliation ↗</a>
+          </div>
+        </article>
+        <article>
+          <p class="kicker">T2 / AI Agents</p>
+          <h3>Take an agent’s proposal to Smoke</h3>
+          <p>The agent ranked offers, sized the leading candidate, and started Smoke #1508 after a GitHub issue approval. Synthetic revenue lift was +7.70% (inconclusive) and gross margin lift was +18.08%. The owner closed with control at 1:37 PM PST on 2026-11-27.</p>
+          <p class="note">Hark posted the approval comment from Frank’s account at his explicit instruction. The agent process had no GitHub write access.</p>
+          <div class="links">
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/evidence/t2-live-1508.md">Smoke #1508 timeline ↗</a>
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/AGENT.md">Agent workflow ↗</a>
+          </div>
+        </article>
+        <article>
+          <p class="kicker">T3 / Open Source Self-Hosted</p>
+          <h3>Pause a promotion on staging</h3>
+          <p>Self-hosted Flagsmith Retail Edition ran experiment #2 with a ClickHouse warehouse on GCP. The live staging kill-switch check took 20.2 s end to end, including baseline, pause, and restore.</p>
+          <div class="links">
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/retail/DEPLOY_GCP.md#experiment-2-results">Experiment #2 results ↗</a>
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/retail/evidence/kill-switch-live.md">Kill-switch transcript ↗</a>
+            <a href="/console/?demo=1">Open console demo →</a>
+          </div>
+        </article>
+        <article>
+          <p class="kicker">T4 / Agent Skills</p>
+          <h3>Bind approval to the experiment write</h3>
+          <p><code>flagsmith-prove-it-works</code> uses a 788-token <code>SKILL.md</code>. The same Smoke reads used 197 tokens with <code>--jq</code> and 2,025 with full JSON. A hash-bound manifest refused the tampered #1500 payload before any write.</p>
+          <div class="links">
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/skills/flagsmith-prove-it-works/SKILL.md">SKILL.md ↗</a>
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/skills/flagsmith-prove-it-works/demo/transcript.md">CLI token comparison ↗</a>
+            <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/skills/flagsmith-prove-it-works/demo/transcript-v2.md">Smoke #1500 transcript ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="demo" aria-labelledby="demo-heading">
+      <div class="section-heading">
+        <h2 id="demo-heading">Watch the demo</h2>
+        <a href="https://youtu.be/HmjLU9zRpmc">Open on YouTube ↗</a>
+      </div>
+      <iframe src="https://www.youtube.com/embed/HmjLU9zRpmc" title="Shopfloor Lab Toggle Wars demo" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <nav class="chapters" aria-label="Video chapters">
+        <a href="https://youtu.be/HmjLU9zRpmc?t=0"><span>0:00</span> Weekly promo</a>
+        <a href="https://youtu.be/HmjLU9zRpmc?t=16"><span>0:16</span> Rehearsal</a>
+        <a href="https://youtu.be/HmjLU9zRpmc?t=50"><span>0:50</span> Agent</a>
+        <a href="https://youtu.be/HmjLU9zRpmc?t=98"><span>1:38</span> Skill</a>
+        <a href="https://youtu.be/HmjLU9zRpmc?t=126"><span>2:06</span> Self-hosting</a>
+        <a href="https://youtu.be/HmjLU9zRpmc?t=148"><span>2:28</span> Next idea</a>
+      </nav>
+    </section>
+
+    <section class="section" aria-labelledby="run-heading">
+      <h2 id="run-heading">Run it yourself</h2>
+      <div class="run-grid">
+        <div>
+          <h3>Offline with no keys</h3>
+          <p>From the repository root in Bash, with Python 3.12 installed.</p>
+          <pre><code>python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m shopfloor rehearse --backend offline --config examples/weekly_promo.yaml</code></pre>
+        </div>
+        <div>
+          <h3>Self-host Flagsmith Retail Edition</h3>
+          <p>From the repository root with Docker Compose.</p>
+          <pre><code>docker compose -f retail/docker-compose.yml up</code></pre>
+          <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/retail/README.md#self-host-with-docker-compose">Retail setup and experimentation ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section limits" aria-labelledby="limits-heading">
+      <h2 id="limits-heading">Honest limits</h2>
+      <ul>
+        <li>Every experimental exposure was synthetic. Customer response remains unmeasured.</li>
+        <li>Calibration uses historical aggregates. The holdout basket p90 remains about 21% low. <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/HOLDOUT.md">Holdout results ↗</a></li>
+        <li>The in-run check for #956 failed on Admin configuration. Final reconciliation matched exposure counts, means, and point lifts. <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/RECONCILIATION.md#experiment-956">Reconciliation ↗</a></li>
+        <li>The preregistration write-up was retrospective. <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/docs/PREREGISTRATION.md">Preregistration ↗</a></li>
+      </ul>
+    </section>
+  </main>
+  <footer class="shell footer"><span>Shopfloor Lab · Toggle Wars</span><a href="https://github.com/Xuefeng-Zhu/shopfloor-lab">Source on GitHub ↗</a></footer>
+</body>
+</html>

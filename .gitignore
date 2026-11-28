@@ -27,3 +27,6 @@ __pycache__/
 /docs/demo/*.mp4
 /video/out/
 /video/public/audio/
+
+# Static hosted demo bundle
+/dist/
