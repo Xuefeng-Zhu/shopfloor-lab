@@ -11,7 +11,7 @@ Rehearse Flagsmith promotions on calibrated synthetic shoppers before committing
 
 ## Watch the demo
 
-[Play the 1.5× demo](docs/demo/shopfloor-demo.mp4) · [Play the 1× version](docs/demo/shopfloor-demo-1x.mp4) · [Chapter index](docs/demo/chapters.txt) · [Setup and offline replay](docs/SETUP.md)
+[Watch on YouTube](https://youtu.be/HmjLU9zRpmc) · [Play the 1.5× demo](docs/demo/shopfloor-demo.mp4) · [Play the 1× version](docs/demo/shopfloor-demo-1x.mp4) · [Chapter index](docs/demo/chapters.txt) · [Setup and offline replay](docs/SETUP.md)
 
 **Story chapters**
 
