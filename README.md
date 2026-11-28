@@ -2,6 +2,8 @@
 
 Retail teams need to know whether a promotion could erode gross margin before they put it in front of customers. Shopfloor Lab rehearses competing offers on synthetic shoppers calibrated to dunnhumby shopping data, checks revenue and margin against decision thresholds, and reports whether to keep control or size a customer test. Flagsmith assigns offers, records exposures and outcomes, and controls rollout and the emergency pause. A retail or growth team can use the same workflow to review a promotion before allocating customer traffic.
 
+**Hypothesis (#956).** Showing `bogo_half` instead of `spend50_save10` raises net revenue per exposed shopper by at least 3% while gross margin per exposed shopper falls by at most 1%. Metrics come from purchase, margin, and visit events sent to Flagsmith for each exposed shopper. [Preregistration](docs/PREREGISTRATION.md)
+
 ## Demo
 [Open the hosted demo](https://shopfloor-lab.vercel.app) · landing page, store replay, and Retail Console.
 
@@ -10,25 +12,6 @@ Retail teams need to know whether a promotion could erode gross margin before th
 [Weekly promo](https://youtu.be/HmjLU9zRpmc?t=0) · [Rehearsal](https://youtu.be/HmjLU9zRpmc?t=16) · [Agent](https://youtu.be/HmjLU9zRpmc?t=50) · [Skill](https://youtu.be/HmjLU9zRpmc?t=98) · [Self-hosting](https://youtu.be/HmjLU9zRpmc?t=126) · [Next idea](https://youtu.be/HmjLU9zRpmc?t=148)
 
 [Chapter index](docs/demo/chapters.txt) · [Regenerate the demo from Remotion source](video/README.md)
-
-## Toggle Wars tracks
-
-| Track | What judges can verify | Proof |
-| --- | --- | --- |
-| 1 · Test Something Real | Rehearsed a grocery promotion with revenue and margin thresholds, then kept control on the same Flagsmith flag. | [Experiment #956 results card](docs/demo/experiment-956-results.png) · [Reconciliation](docs/RECONCILIATION.md#experiment-956) |
-| 2 · AI Agents | Shopfloor Agent generated and ranked offers, sized the leading candidate, and started Smoke #1508 after a GitHub issue approval. | [Smoke #1508 timeline](docs/evidence/t2-live-1508.md) · [Agent workflow](docs/AGENT.md) |
-| 3 · Open Source self-hosted | Flagsmith Retail Edition ran an experiment against ClickHouse on GCP and verified that pausing and restoring the promo changed effective offers on staging. | [GCP results](retail/DEPLOY_GCP.md#experiment-2-results) · [Kill-switch transcript](retail/evidence/kill-switch-live.md) · [Console screenshot](retail/console/shots/retail-console.png) |
-| 4 · Agent Skills | The Flagsmith CLI skill rehearsed offline, rejected a changed approval payload, then completed and archived Smoke #1500 with SDK verification of the winning allocation. | [Recorded workflow](skills/flagsmith-prove-it-works/demo/transcript-v2.md) · [Skill instructions](skills/flagsmith-prove-it-works/SKILL.md) |
-
-## How Flagsmith is used
-
-- **Multivariate flag**. `weekly_promo` serves the spend-threshold control or `bogo_half` to each enrolled shopper. [Flag setup](scripts/setup_promo.py) · [Example YAML](examples/weekly_promo.yaml)
-- **Experiments and Results API**. The backend gets arm assignments and sends synthetic exposures, purchases, margin, and visits. Admin API tooling reads warehouse results and verifies the flag allocation after completion. [Rehearsal backend](shopfloor/rehearsal_backend.py) · [Rollout script](scripts/ship_winner.py)
-- **Segments and traits**. Flagsmith evaluates synthetic identities with household size, deal type, price band, and distance band. Shopfloor also uses the traits for exploratory `multibuy_lovers` and `large_households` readouts. [SDK assignment](shopfloor/assign.py) · [Segment definitions](scripts/setup_promo.py)
-- **Remote config**. `promo_config` holds offer values and eligible categories for the legacy simulator. The Retail Console reads evaluated offer values from `weekly_promo`. YAML rehearsals take their offer definitions from the plan. [Simulator config](shopfloor/assign.py) · [Retail Console](retail/console/console.js)
-- **Kill switch**. `promo_kill_switch` suppresses effective offers in the console and can halt an active Flagsmith rehearsal. The agent can propose activation for operator approval. [Rehearsal backend](shopfloor/rehearsal_backend.py) · [Agent workflow](docs/AGENT.md#watch-results-and-manage-rollout)
-- **Self-hosting with ClickHouse**. The GCP Compose stack sends ingestion events to a local ClickHouse warehouse and serves experiment results through the Flagsmith API. [Compose overlay](retail/docker-compose.gcp.yml) · [Deployment](retail/DEPLOY_GCP.md#clickhouse-experimentation)
-- **Flagsmith CLI**. The skill uses projected CLI reads for preflight and results, and hash-bound manifests for experiment writes. [Skill scripts](skills/flagsmith-prove-it-works/scripts/) · [CLI evidence](skills/flagsmith-prove-it-works/demo/transcript-v2.md)
 
 ## Quickstart
 
@@ -61,6 +44,25 @@ source .env
 set +a
 python -m shopfloor rehearse --backend flagsmith --config examples/weekly_promo.yaml
 ```
+
+## Toggle Wars tracks
+
+| Track | What judges can verify | Proof |
+| --- | --- | --- |
+| 1 · Test Something Real | Rehearsed a grocery promotion with revenue and margin thresholds, then kept control on the same Flagsmith flag. | [Experiment #956 results card](docs/demo/experiment-956-results.png) · [Reconciliation](docs/RECONCILIATION.md#experiment-956) |
+| 2 · AI Agents | Shopfloor Agent generated and ranked offers, sized the leading candidate, and started Smoke #1508 after a GitHub issue approval. | [Smoke #1508 timeline](docs/evidence/t2-live-1508.md) · [Agent workflow](docs/AGENT.md) |
+| 3 · Open Source self-hosted | Flagsmith Retail Edition ran an experiment against ClickHouse on GCP and verified that pausing and restoring the promo changed effective offers on staging. | [GCP results](retail/DEPLOY_GCP.md#experiment-2-results) · [Kill-switch transcript](retail/evidence/kill-switch-live.md) · [Console screenshot](retail/console/shots/retail-console.png) |
+| 4 · Agent Skills | The Flagsmith CLI skill rehearsed offline, rejected a changed approval payload, then completed and archived Smoke #1500 with SDK verification of the winning allocation. **Demo run: 6,242 tokens** (SKILL.md 788 + command output 5,454, o200k_base). | [Recorded workflow](skills/flagsmith-prove-it-works/demo/transcript-v2.md) · [Skill instructions](skills/flagsmith-prove-it-works/SKILL.md) |
+
+## How Flagsmith is used
+
+- **Multivariate flag**. `weekly_promo` serves the spend-threshold control or `bogo_half` to each enrolled shopper. [Flag setup](scripts/setup_promo.py) · [Example YAML](examples/weekly_promo.yaml)
+- **Experiments and Results API**. The backend gets arm assignments and sends synthetic exposures, purchases, margin, and visits. Admin API tooling reads warehouse results and verifies the flag allocation after completion. [Rehearsal backend](shopfloor/rehearsal_backend.py) · [Rollout script](scripts/ship_winner.py)
+- **Segments and traits**. Flagsmith evaluates synthetic identities with household size, deal type, price band, and distance band. Shopfloor also uses the traits for exploratory `multibuy_lovers` and `large_households` readouts. [SDK assignment](shopfloor/assign.py) · [Segment definitions](scripts/setup_promo.py)
+- **Remote config**. `promo_config` holds offer values and eligible categories for the legacy simulator. The Retail Console reads evaluated offer values from `weekly_promo`. YAML rehearsals take their offer definitions from the plan. [Simulator config](shopfloor/assign.py) · [Retail Console](retail/console/console.js)
+- **Kill switch**. `promo_kill_switch` suppresses effective offers in the console and can halt an active Flagsmith rehearsal. The agent can propose activation for operator approval. [Rehearsal backend](shopfloor/rehearsal_backend.py) · [Agent workflow](docs/AGENT.md#watch-results-and-manage-rollout)
+- **Self-hosting with ClickHouse**. The GCP Compose stack sends ingestion events to a local ClickHouse warehouse and serves experiment results through the Flagsmith API. [Compose overlay](retail/docker-compose.gcp.yml) · [Deployment](retail/DEPLOY_GCP.md#clickhouse-experimentation)
+- **Flagsmith CLI**. The skill uses projected CLI reads for preflight and results, and hash-bound manifests for experiment writes. [Skill scripts](skills/flagsmith-prove-it-works/scripts/) · [CLI evidence](skills/flagsmith-prove-it-works/demo/transcript-v2.md)
 
 ## Architecture
 
