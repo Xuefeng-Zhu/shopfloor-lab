@@ -95,3 +95,18 @@ footer { border-top: 1px solid var(--line); padding-top: 10px; }
 }
 
 .report-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+
+#embed-pause { display: none; }
+.embedded, .embedded body { background: transparent; }
+.embedded .shell { padding: 0; }
+.embedded .shell > :not(.world), .embedded .world { display: none; }
+.embedded.replay-ready .world { display: block; border: 0; }
+.embedded #embed-pause {
+  display: block;
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  font-size: .72rem;
+  background: #152017;
+}
+.embedded #embed-pause:hover { color: #152017; background: var(--mint); }

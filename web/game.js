@@ -17,6 +17,9 @@ const dollars = new Intl.NumberFormat("en-US", {
 const count = new Intl.NumberFormat("en-US");
 const lift = value => value === null ? "Unavailable" : `${value >= 0 ? "+" : ""}${(100 * value).toFixed(2)}%`;
 const dayMs = 5000;
+const embedded = new URLSearchParams(location.search).get("embed") === "1";
+const embedPause = byId("embed-pause");
+document.documentElement.classList.toggle("embedded", embedded);
 const guide = byId("guide");
 const score = byId("score");
 const speeds = [...document.querySelectorAll("[data-speed]")];
@@ -25,8 +28,8 @@ let arms;
 let scale;
 let elapsed = 0;
 let lastFrame;
-let speed = 1;
-let paused = false;
+let speed = embedded ? 4 : 1;
+let paused = embedded && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let hudDay = -1;
 let finished = false;
 let pointer;
@@ -333,16 +336,21 @@ function frame(now) {
     elapsed += (now - lastFrame) * speed;
   }
   lastFrame = now;
+  if (embedded && paused) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (embedded) elapsed %= replay.days * dayMs;
   const day = Math.min(replay.days - 1, Math.floor(elapsed / dayMs));
   const progress = Math.min(1, elapsed / dayMs - day);
   const settled = day + Number(progress >= .93);
   const marker = day * 2 + settled - day;
   if (marker !== hudDay) {
-    updateHud(day, settled);
+    if (!embedded) updateHud(day, settled);
     hudDay = marker;
   }
   draw(day, progress);
-  if (progress === 1 && !finished && !guide.open) {
+  if (!embedded && progress === 1 && !finished && !guide.open) {
     finished = true;
     byId("pause").disabled = true;
     showScore();
@@ -363,6 +371,7 @@ function togglePause() {
   if (!replay || finished) return;
   paused = !paused;
   byId("pause").textContent = paused ? "Resume" : "Pause";
+  embedPause.textContent = paused ? "Play preview" : "Pause 4×";
 }
 
 function toggleHelp() {
@@ -380,6 +389,7 @@ town.addEventListener("pointermove", event => {
 town.addEventListener("pointerleave", () => { pointer = undefined; });
 
 byId("pause").addEventListener("click", togglePause);
+embedPause.addEventListener("click", togglePause);
 byId("restart").addEventListener("click", restart);
 byId("replay").addEventListener("click", restart);
 byId("help").addEventListener("click", toggleHelp);
@@ -390,7 +400,7 @@ speeds.forEach(button => button.addEventListener("click", () => {
   speeds.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
 }));
 document.addEventListener("keydown", event => {
-  if (event.key.toLowerCase() === "h" && !event.repeat) toggleHelp();
+  if (!embedded && event.key.toLowerCase() === "h" && !event.repeat) toggleHelp();
 });
 
 async function load() {
@@ -425,6 +435,11 @@ async function load() {
   byId("kill-switch").textContent = `Kill switch ${replay.kill_switch ? "on" : "off"}`;
   byId("source").textContent = `${replay.backend === "local" ? "OFFLINE REPLAY" : "FLAGSMITH REPLAY"} · ${sampleLabel} shown`;
   prepareMap();
+  if (embedded) {
+    draw(0, 0);
+    embedPause.textContent = paused ? "Play preview" : "Pause 4×";
+    document.documentElement.classList.add("replay-ready");
+  }
   requestAnimationFrame(frame);
 }
 

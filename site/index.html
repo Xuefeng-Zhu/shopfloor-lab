@@ -7,34 +7,48 @@
   <title>Shopfloor Lab — Rehearse your next retail promotion</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <script src="video.js" defer></script>
+  <noscript><style>.town iframe { display: none; }</style></noscript>
 </head>
 <body>
-  <header class="shell mast">
-    <a class="brand" href="./"><span aria-hidden="true"></span> Shopfloor Lab</a>
-    <nav aria-label="On this page">
-      <a href="#experiment">Experiment</a>
-      <a href="#tracks">Tracks</a>
-      <a href="#demo">Video</a>
-    </nav>
-    <span class="event">Toggle Wars / Flagsmith</span>
+  <header class="topbar">
+    <div class="shell mast">
+      <a class="brand" href="./"><span aria-hidden="true"></span> Shopfloor Lab</a>
+      <nav aria-label="On this page">
+        <a href="#experiment">Experiment</a>
+        <a href="#tracks">Tracks</a>
+        <a href="#demo">Video</a>
+      </nav>
+      <span class="flag-motif" aria-hidden="true">control <i></i> bogo_half</span>
+      <a class="button github" href="https://github.com/Xuefeng-Zhu/shopfloor-lab">GitHub ↗</a>
+    </div>
   </header>
   <main class="shell">
     <section class="hero" aria-labelledby="headline">
       <div>
+        <p class="kicker">Toggle Wars · Flagsmith Experimentation</p>
         <h1 id="headline">This week’s promo might be <em>losing you money.</em></h1>
         <p>Rehearse Flagsmith promotions on calibrated synthetic shoppers before committing customer traffic.</p>
         <div class="actions">
           <a class="button primary" href="https://youtu.be/HmjLU9zRpmc">Watch demo <span aria-hidden="true">↗</span></a>
           <a class="button" href="/replay/">Play the store replay <span aria-hidden="true">→</span></a>
-          <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab">GitHub <span aria-hidden="true">↗</span></a>
         </div>
+        <ul class="stats">
+          <li><strong>26,865</strong> synthetic shoppers</li>
+          <li><strong>−28.50%</strong> margin caught</li>
+          <li><strong>4 tracks</strong> 1 project</li>
+        </ul>
       </div>
       <figure class="preview">
-        <div class="preview-head"><code>weekly_promo</code><span>Store replay</span></div>
-        <a href="/replay/" class="town" aria-label="Play the offline store replay">
+        <div class="preview-head">
+          <code>weekly_promo</code>
+          <span>Store replay · 4×</span>
+        </div>
+        <div class="town">
           <img src="/replay/shots/mid.png" width="1280" height="800" alt="Pixel-art shoppers visiting two stores, one for each promotional offer">
-        </a>
-        <figcaption>Offline replay · separate synthetic cohort</figcaption>
+          <iframe src="/replay/?embed=1" title="Offline store replay preview"></iframe>
+        </div>
+        <figcaption><span>Offline replay · separate synthetic cohort</span><a href="/replay/">Open replay →</a></figcaption>
       </figure>
     </section>
 
@@ -47,14 +61,33 @@
         <div class="arm control"><p class="kicker">Control</p><h3>Spend $50, save $10</h3><p><strong>13,440</strong> exposures</p></div>
         <div class="arm challenger"><p class="kicker">Challenger</p><h3>Second item half price</h3><p><strong>13,425</strong> exposures</p></div>
       </div>
-      <table>
-        <thead><tr><th scope="col">Metric</th><th scope="col">Challenger lift</th><th scope="col">95% CI</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Revenue</th><td class="negative">−6.66%</td><td>[−10.73%, −2.58%]</td></tr>
-          <tr><th scope="row">Gross margin</th><td class="negative">−28.50%</td><td>[−31.55%, −25.45%]</td></tr>
-          <tr><th scope="row">Store visits</th><td>+1.36%</td><td>[−0.54%, +3.26%]</td></tr>
-        </tbody>
-      </table>
+      <figure class="forest">
+        <figcaption>Challenger lift <span>Point estimate and 95% CI</span></figcaption>
+        <ul class="plot-legend">
+          <li>0% no lift</li><li class="target">+3% revenue target</li><li class="guardrail">−1% margin guardrail</li>
+        </ul>
+        <ul class="forest-rows">
+          <li class="forest-row target">
+            <div class="forest-label"><strong>Revenue</strong><span><b class="negative">−6.66%</b> [−10.73%, −2.58%]</span></div>
+            <div class="plot" aria-hidden="true" style="--low: 60.675%; --high: 81.05%; --point: 70.85%">
+              <i class="threshold-line"></i><i class="interval"></i><i class="point"></i>
+            </div>
+          </li>
+          <li class="forest-row guardrail">
+            <div class="forest-label"><strong>Gross margin</strong><span><b class="negative">−28.50%</b> [−31.55%, −25.45%]</span></div>
+            <div class="plot" aria-hidden="true" style="--low: 8.625%; --high: 23.875%; --point: 16.25%">
+              <i class="threshold-line"></i><i class="interval"></i><i class="point"></i>
+            </div>
+          </li>
+          <li class="forest-row">
+            <div class="forest-label"><strong>Store visits</strong><span><b class="neutral">+1.36%</b> [−0.54%, +3.26%]</span></div>
+            <div class="plot" aria-hidden="true" style="--low: 86.15%; --high: 95.65%; --point: 90.9%">
+              <i class="threshold-line"></i><i class="interval"></i><i class="point"></i>
+            </div>
+          </li>
+        </ul>
+        <div class="plot-scale" aria-hidden="true"><span>−35%</span><span>−25%</span><span>−15%</span><span>−5%</span><span>+5%</span></div>
+      </figure>
       <div class="verdict"><strong>Don’t ship.</strong><span>Experiment completed with control.</span></div>
       <div class="links">
         <span><a href="https://app.flagsmith.com/project/56693/environment/dMvyz3aH5Q5hnwV5sbtN7x/experiments/956">Open in Flagsmith ↗</a> <small>(requires project access)</small></span>
@@ -100,7 +133,8 @@ secondary:
       <h2 id="tracks-heading">Four tracks, four proofs</h2>
       <div class="tracks">
         <article>
-          <p class="kicker">T1 / Test Something Real</p>
+          <p class="track-badge">T1 / Test Something Real</p>
+          <p class="track-metric"><strong>−6.66%</strong> revenue lift</p>
           <h3>Keep the better grocery offer</h3>
           <p>Experiment #956 kept control. A/A #1026 served the same offer to both arms, and the final intervals all spanned zero.</p>
           <div class="links">
@@ -109,7 +143,8 @@ secondary:
           </div>
         </article>
         <article>
-          <p class="kicker">T2 / AI Agents</p>
+          <p class="track-badge">T2 / AI Agents</p>
+          <p class="track-metric"><strong>4.29 s</strong> approve and start</p>
           <h3>Take an agent’s proposal to Smoke</h3>
           <p>The agent ranked offers, sized the leading candidate, and started Smoke #1508 after a GitHub issue approval. Synthetic revenue lift was +7.70% (inconclusive) and gross margin lift was +18.08%. The owner closed with control at 1:37 PM PST on 2026-11-27.</p>
           <p class="note">Hark posted the approval comment from Frank’s account at his explicit instruction. The agent process had no GitHub write access.</p>
@@ -119,7 +154,8 @@ secondary:
           </div>
         </article>
         <article>
-          <p class="kicker">T3 / Open Source Self-Hosted</p>
+          <p class="track-badge">T3 / Open Source Self-Hosted</p>
+          <p class="track-metric"><strong>20.2 s</strong> kill-switch check</p>
           <h3>Pause a promotion on staging</h3>
           <p>Self-hosted Flagsmith Retail Edition ran experiment #2 with a ClickHouse warehouse on GCP. The live staging kill-switch check took 20.2 s end to end, including baseline, pause, and restore.</p>
           <div class="links">
@@ -129,7 +165,8 @@ secondary:
           </div>
         </article>
         <article>
-          <p class="kicker">T4 / Agent Skills</p>
+          <p class="track-badge">T4 / Agent Skills</p>
+          <p class="track-metric"><strong>788</strong> tokens in SKILL.md</p>
           <h3>Bind approval to the experiment write</h3>
           <p><code>flagsmith-prove-it-works</code> uses a 788-token <code>SKILL.md</code>. The same Smoke reads used 197 tokens with <code>--jq</code> and 2,025 with full JSON. A hash-bound manifest refused the tampered #1500 payload before any write.</p>
           <div class="links">
@@ -146,7 +183,12 @@ secondary:
         <h2 id="demo-heading">Watch the demo</h2>
         <a href="https://youtu.be/HmjLU9zRpmc">Open on YouTube ↗</a>
       </div>
-      <iframe src="https://www.youtube.com/embed/HmjLU9zRpmc" title="Shopfloor Lab Toggle Wars demo" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="video">
+        <a class="video-poster" href="https://youtu.be/HmjLU9zRpmc" aria-label="Play the Shopfloor Lab demo">
+          <img src="demo-poster.webp" alt="" width="1280" height="720" loading="lazy">
+          <span class="play-icon" aria-hidden="true"></span>
+        </a>
+      </div>
       <nav class="chapters" aria-label="Video chapters">
         <a href="https://youtu.be/HmjLU9zRpmc?t=0"><span>0:00</span> Weekly promo</a>
         <a href="https://youtu.be/HmjLU9zRpmc?t=16"><span>0:16</span> Rehearsal</a>
@@ -187,6 +229,14 @@ python -m shopfloor rehearse --backend offline --config examples/weekly_promo.ya
       </ul>
     </section>
   </main>
-  <footer class="shell footer"><span>Shopfloor Lab · Toggle Wars</span><a href="https://github.com/Xuefeng-Zhu/shopfloor-lab">Source on GitHub ↗</a></footer>
+  <footer class="shell footer">
+    <span>Shopfloor Lab · Toggle Wars</span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab">GitHub ↗</a>
+      <a href="https://youtu.be/HmjLU9zRpmc">YouTube ↗</a>
+      <a href="https://www.flagsmith.com/">Flagsmith ↗</a>
+      <a href="https://github.com/Xuefeng-Zhu/shopfloor-lab/blob/main/LICENSE">MIT license ↗</a>
+    </nav>
+  </footer>
 </body>
 </html>
